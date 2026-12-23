@@ -191,7 +191,7 @@ function carAtlas(id, size) {
     if (bx) { fill([[0.26, by - 0.10], [0.26, by + 0.075], [wR + 0.05, by + 0.075], [wR + 0.05, by - 0.10]], '#b9bec4', { r: 0.12, h: 0.7, rad: 0.012 }); const cell = [[0.275, 0.39, '#aeb4ba', 0], [0.40, 0.60, '#7c0e0a', 0.95], [0.61, 0.70, '#b85a14', 0.15], [0.71, wR + 0.04, '#7c0e0a', 0.95]]; for (const [a, b2, co, l] of cell) { const P = [[a, by - 0.086], [a, by + 0.06], [b2, by + 0.06], [b2, by - 0.086]]; fill(P, co, { r: 0.1, h: 0.55, l, rad: 0.006 }); ribs(P, 0.012, 0.45); } fill([[-0.2, by - 0.24], [wR + 0.1, by - 0.24], [wR + 0.1, by - 0.16], [-0.2, by - 0.16]], '#cfd4d9', { r: 0.08, h: 0.8 }); line([[-0.1, by - 0.2], [wR + 0.1, by - 0.2]], 0.012, '#111214', { r: 0.4 }); }
     if (B.tail === 'vert') { const x0 = wR - 0.19; const P = [[x0, by - 0.15], [x0 - 0.04, by + 0.20], [wR + 0.1, by + 0.24], [wR + 0.1, by - 0.12]]; fill(P, '#0b0c0d', { r: 0.07, h: 0.4, rad: 0.05 }); const ring = [[x0 + 0.02, by - 0.115], [x0 - 0.01, by + 0.165], [wR + 0.02, by + 0.20], [wR + 0.02, by - 0.10]]; lampBar(ring, 1, '#9c120c', 0.045); lampBar([[x0 + 0.045, by - 0.085], [x0 + 0.02, by + 0.135], [wR - 0.005, by + 0.165], [wR - 0.005, by - 0.07]], 0.05, '#220403', 0.03); for (let k = 0; k < 3; k++) lampBar(rect((x0 + wR) / 2 + 0.012, by - 0.045 + k * 0.075, 0.085, 0.030), 0.55, '#8a100b', 0.012); line([[-0.1, by + 0.26], [wR * 0.8, by + 0.26]], 0.006); fill([[-0.2, by + 0.0], [x0 - 0.03, by + 0.0], [x0 - 0.035, by + 0.045], [-0.2, by + 0.045]], '#0a0b0c', { r: 0.1, h: 0.4, rad: 0.01 }); }
     if (B.tail === 'bar') { fill([[-0.2, by - 0.085], [-0.2, by + 0.055], [wR + 0.1, by + 0.085], [wR + 0.1, by - 0.055]], '#070809', { r: 0.06, h: 0.32, rad: 0.02 }); lampBar([[-0.2, by + 0.004], [-0.2, by + 0.022], [wR * 0.6, by + 0.026], [wR * 0.6, by + 0.008]], 0.95, '#a5140d', 0); if (id === 'shiranui') { lampBar([[wR * 0.58, by + 0.008], [wR * 0.62, by + 0.028], [wR + 0.05, by + 0.062], [wR + 0.05, by + 0.042]], 1, '#a5140d', 0.004); lampBar([[wR * 0.62, by - 0.05], [wR * 0.60, by - 0.032], [wR + 0.05, by - 0.012], [wR + 0.05, by - 0.030]], 1, '#a5140d', 0.004); mesh([[-0.1, by - 0.08], [wR * 0.55, by - 0.08], [wR * 0.55, by - 0.008], [-0.1, by - 0.008]], 0.018); } else for (let k = 0; k < 3; k++) lampBar([[wR * (0.66 + k * 0.12), by - 0.05], [wR * (0.70 + k * 0.12), by + 0.05], [wR * (0.735 + k * 0.12), by + 0.05], [wR * (0.695 + k * 0.12), by - 0.05]], 1, '#a5140d', 0.004); }
-    plate(bx ? low + 0.13 : B.mid ? low + 0.10 : B.tail === 'vert' ? low + 0.19 : low + 0.175, 0.33, { hayate: '1-60', mizuki: '20-00', kurogane: '19-72', raiden: '8-08', shiranui: '10-10', amatsu: '・・・1' }[id]); mir = false;
+    plate(bx ? low + 0.13 : B.mid ? low + 0.145 : B.tail === 'vert' ? low + 0.19 : low + 0.175, 0.33, { hayate: '1-60', mizuki: '20-00', kurogane: '19-72', raiden: '8-08', shiranui: '10-10', amatsu: '・・・1' }[id]); mir = false;
     if (B.tail === 'vert') text(MAKER[id], 0, by + 0.021, 0.026, '#c8cdd2', { ls: 40 }); else if (B.tail !== 'bar') text(MAKER[id], 0, bx ? by + 0.02 : B.tail === 'quad' ? by - 0.01 : by + 0.03, bx ? 0.04 : 0.036, bx ? '#d9dde1' : B.tail === 'quad' ? '#b8bdc3' : 'rgba(210,214,218,.95)', { ls: 46 }); else text(MAKER[id], 0, by + 0.105, 0.03, 'rgba(200,204,208,.95)', { ls: 60 }); mir = true; }
 
   // ── 前面
@@ -217,7 +217,7 @@ function carAtlas(id, size) {
   return { color: mk(cc, true), data: mk(dc, false), cc, dc };
 }
 
-const _atlas = {}, carLight = { uCube: { value: null }, uCubeI: { value: 0 } };
+const _atlas = {}, carLight = { uCube: { value: null }, uCubeI: { value: 0 }, uNight: { value: 0 } };
 function carPaint(id, color, Q, hi) { // 塗装:メタリック粒子+クリア層。図面を貼り、溝は法線で彫る
   const sz = hi && Q.clear ? 2048 : 1024, k = id + sz, A = (_atlas[k] = _atlas[k] || carAtlas(id, sz)), B = BODY[id];
   const M = new THREE.MeshPhysicalMaterial({ color, metalness: 0.0, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1 }), U = (M.U = { uC: { value: A.color }, uD: { value: A.data }, uTail: { value: new THREE.Color() }, uHead: { value: new THREE.Color(1.2, 1.25, 1.35) }, uSz: { value: sz }, uFl: { value: 0.5 } });
@@ -225,7 +225,7 @@ function carPaint(id, color, Q, hi) { // 塗装:メタリック粒子+クリア�
   M.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, carLight);
     s.vertexShader = 'attribute float zone;varying vec3 oP;varying vec3 oN;varying float oZ;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\noP=position;oN=normal;oZ=zone;');
-    s.fragmentShader = `varying vec3 oP;varying vec3 oN;varying float oZ;uniform sampler2D uC,uD;uniform vec3 uTail,uHead;uniform float uFl;
+    s.fragmentShader = `varying vec3 oP;varying vec3 oN;varying float oZ;uniform sampler2D uC,uD;uniform vec3 uTail,uHead;uniform float uFl,uNight;
       #ifdef DYNCUBE
       uniform samplerCube uCube;uniform float uCubeI;
       #endif
@@ -251,12 +251,12 @@ function carPaint(id, color, Q, hi) { // 塗装:メタリック粒子+クリア�
         float fd=length(vViewPosition);float fk=(1.-smoothstep(2.,9.,fd))*(1.-dA)*uFl;vec3 fq=floor(oP*950.);normal=normalize(normal+(vec3(hsh(fq),hsh(fq+7.),hsh(fq+13.))-.5)*.16*fk);}`)
       .replace('#include <clearcoat_normal_fragment_maps>', 'clearcoatNormal=normalize(mix(clearcoatNormal,normal,smoothstep(.1,.5,dA)));')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=dD.b*dD.b*(oP.z<0.?uTail:uHead)*step(.02,dA);')
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=1.-smoothstep(.2,.4,dD.r)*dA;\n#endif')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=1.-smoothstep(.2,.4,dD.r)*dA;material.clearcoatF0=vec3(mix(.085,.17,gls));\n#endif')
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
         #if defined(DYNCUBE)&&defined(USE_CLEARCOAT)&&defined(USE_ENVMAP)
-        if(uCubeI>0.){vec3 rv=inverseTransformDirection(reflect(-geometryViewDir,geometryClearcoatNormal),viewMatrix);rv.x=-rv.x;clearcoatRadiance=mix(clearcoatRadiance,textureLod(uCube,rv,.6).rgb,uCubeI);}
+        if(uCubeI>0.){vec3 rv=inverseTransformDirection(reflect(-geometryViewDir,geometryClearcoatNormal),viewMatrix);clearcoatRadiance=mix(clearcoatRadiance,textureLod(uCube,rv,.6).rgb,uCubeI);}
         #endif
-        {float ao=smoothstep(-.05,.55,oP.y)*.75+.25;float up=clamp(normalize(oN).y*.5+.5,0.,1.);ao*=mix(.55,1.,up);iblIrradiance*=ao;radiance*=mix(ao,1.,.4);}`);
+        radiance*=1.+uNight*1.4;clearcoatRadiance*=1.+uNight*.8;iblIrradiance+=uNight*vec3(1.,.86,.68)*(.35+.95*max(normalize(oN).y,0.));{float ao=smoothstep(-.05,.55,oP.y)*.75+.25;float up=clamp(normalize(oN).y*.5+.5,0.,1.);ao*=mix(.55,1.,up);iblIrradiance*=ao;radiance*=mix(ao,1.,.4);}`);
   };
   M.customProgramCacheKey = () => 'car' + id + (Q.clear ? 1 : 0); return M;
 }
@@ -290,7 +290,7 @@ class CarVisual {
     this.wheels = []; for (const [z, f] of [[G2.zf, 1], [G2.zr, 0]]) for (const s of [-1, 1]) { const h = new THREE.Group(), m = new THREE.Mesh(wg, this.wm), w = 0.232 + (f ? 0 : 0.03) + (B.mid ? 0.03 : 0); m.scale.set(w * s, B.r, B.r); m.castShadow = true; h.add(m); if (hi) { const q = new THREE.Mesh(cg, this.cm); q.scale.set(w * s, B.r, B.r); h.add(q); } h.position.set(s * (B.W / 2 + B.flare - w / 2 - 0.028), B.r, z); this.root.add(h); this.wheels.push({ h, m, f, s }); }
     const sm = (this.sm = new THREE.MeshBasicMaterial({ map: carShadowTex(), color: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, fog: false, opacity: Q.shadow ? 0.82 : 0.95 })), sh = new THREE.Mesh(_geoCache.sh = _geoCache.sh || new THREE.PlaneGeometry(1, 1), sm); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.022; sh.scale.set(B.W * 1.42, B.L * 1.2, 1); sh.renderOrder = 2; this.root.add(sh); this.shd = sh;
   }
-  setColor(c) { this.paint.color.set(c); const h = this.paint.color.getHSL({}); this.paint.U.uFl.value = h.l > 0.75 ? 0.25 : h.l < 0.12 ? 0.75 : 0.62; }
+  setColor(c) { this.paint.color.set(c).multiplyScalar(0.86); const h = this.paint.color.getHSL({}); this.paint.U.uFl.value = h.l > 0.75 ? 0.25 : h.l < 0.12 ? 0.75 : 0.62; }
   sync(c, T, dt) { // 物理状態 → 表示姿勢
     const i = c.idx, r = this.root; const cr = Math.cos(wrapPi(c.psi - T.psi[i])), sr = Math.sin(wrapPi(c.psi - T.psi[i]));
     const pg = c.air ? 0 : T.grade[i], bk = c.air ? 0 : T.bank[i]; // 進行方向の勾配+横傾斜

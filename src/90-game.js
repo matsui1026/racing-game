@@ -37,7 +37,7 @@ class Game {
       const weak = /SwiftShader|llvmpipe|Mali-(4|G3|G5|T)|Adreno \(TM\) [345]|PowerVR/i.test(gpu) || (navigator.deviceMemory && navigator.deviceMemory <= 3), strong = /Apple (GPU|M|A1[5-9])|Adreno \(TM\) (7[3-9]|8)|Immortalis|RTX|RX [67]/i.test(gpu);
       this.q = weak ? 'low' : strong || !mob ? 'high' : 'mid';
     }
-    this.Q = QUAL[this.q]; this.r.shadowMap.enabled = !!this.Q.shadow; this.scale = 1;
+    GFX.r = this.r; this.Q = QUAL[this.q]; this.cube = !!this.Q.cube; this.cubeN = 0; carLight.uCubeI.value = 0; this.r.shadowMap.enabled = !!this.Q.shadow; this.scale = 1;
     if (this.Q.post && !this.post) { try { this.post = new Post(this.r); } catch { this.post = null; } } if (!this.Q.post && this.post) { this.post.dispose(); this.post = null; }
   }
   resize() {
@@ -48,8 +48,9 @@ class Game {
     if (ms > 120) return; this.ft.push(ms); if (this.ft.length < 50) return; const a = this.ft.slice().sort((x, y) => x - y)[30]; this.ft.length = 0; this.fps = 1000 / a;
     if (this.lock) return;
     if (this.scale === 1) this.base = a; else if (a > 30 && Math.abs(a - 33.3) < 1.6 && Math.abs(a - this.base) < 1.2 && this.scale < 0.8) { this.lock = true; this.scale = 1; this.resize(); return; } // 30fps固定(省電力モードなど)なら解像度を下げても無駄なので戻す
-    if (a > 21 && this.scale > 0.56) { this.scale = Math.max(0.55, this.scale * 0.87); this.good = 0; this.resize(); } else if (a > 21 && this.save.opt.q === 'auto' && this.post) { this.post.dispose(); this.post = null; this.scale = 0.8; this.resize(); }
-    else if (a > 24 && this.save.opt.q === 'auto' && this.sun?.castShadow && this.Q.shadow) { this.sun.castShadow = false; this.scale = 0.75; this.resize(); } else if (a < 17.4 && this.scale < 1) { this.good = (this.good || 0) + 1; if (this.good > 5) { this.scale = Math.min(1, this.scale * 1.08); this.good = 0; this.resize(); } }
+    const au = this.save.opt.q === 'auto', lower = k => { this.scale = Math.max(k, this.scale * 0.9); this.good = 0; this.resize(); }; // まず少しだけ解像度、次に映り込み→効果→影の順に省き、最後にもう一段下げる
+    if (a > 20.5) { if (this.scale > 0.79) lower(0.78); else if (this.cube) { this.cube = false; } else if (au && this.post) { this.post.dispose(); this.post = null; this.resize(); } else if (au && a > 24 && this.sun?.castShadow) { this.sun.castShadow = false; } else if (this.scale > 0.61) lower(0.6); }
+    else if (a < 17.4 && this.scale < 1) { this.good = (this.good || 0) + 1; if (this.good > 5) { this.scale = Math.min(1, this.scale * 1.06); this.good = 0; this.resize(); } }
   }
 
   // ── コース読み込み
@@ -57,12 +58,12 @@ class Game {
     const key = id + (rev ? '_r' : '') + this.q; if (this.key === key) return; const step = async (p, t) => { prog(p, t); await new Promise(r => setTimeout(r, 24)); };
     this.busy = true; await step(0.08, '測量しています'); this.unloadTrack(); const def = TRACKS.find(t => t.id === id), th = THEMES[id], T = (this.T = buildTrack(def, rev)); this.th = th;
     await step(0.28, '空を描いています'); patchFog(th); const S = this.scene, r = this.r;
-    { const ss = new THREE.Scene(), sm = new THREE.Mesh(new THREE.SphereGeometry(50, 40, 28), skyMaterial(th)); ss.add(sm); const rt = (this.skyRT = new THREE.WebGLCubeRenderTarget(this.Q.sky, { type: THREE.HalfFloatType })), cc = new THREE.CubeCamera(0.1, 100, rt), tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping; cc.update(r, ss); const pm = new THREE.PMREMGenerator(r); this.envRT = pm.fromCubemap(rt.texture); pm.dispose(); r.toneMapping = tm; sm.geometry.dispose(); sm.material.dispose(); }
+    { const ss = new THREE.Scene(), sm = new THREE.Mesh(new THREE.SphereGeometry(50, 40, 28), skyMaterial(th, this.Q.steps, this.Q.sky)); ss.add(sm); const rt = (this.skyRT = new THREE.WebGLCubeRenderTarget(this.Q.sky, { type: THREE.HalfFloatType })), cc = new THREE.CubeCamera(0.1, 100, rt), tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping; cc.update(r, ss); const pm = new THREE.PMREMGenerator(r); this.envRT = pm.fromCubemap(rt.texture); pm.dispose(); r.toneMapping = tm; sm.geometry.dispose(); sm.material.dispose(); }
     S.background = this.skyRT.texture; S.environment = this.envRT.texture; S.environmentIntensity = th.env; S.fog = new THREE.FogExp2(COL(th.fog), th.fogD); r.toneMappingExposure = th.expo;
     await step(0.45, '道を敷いています'); this.world = buildWorld(T, this.Q); S.add(this.world.group);
     await step(0.8, '照明を合わせています'); this.lights = [new THREE.HemisphereLight(th.hemiS, th.hemiG, th.hemiI)]; const sun = (this.sun = new THREE.DirectionalLight(th.sunC, th.sunI)); this.lights.push(sun, sun.target); this.sunV = new V3(...th.sun).normalize();
     if (this.Q.shadow) { sun.castShadow = true; sun.shadow.mapSize.set(this.Q.shadow, this.Q.shadow); Object.assign(sun.shadow.camera, { left: -44, right: 44, top: 44, bottom: -44, near: 1, far: 260 }); sun.shadow.bias = -0.0007; sun.shadow.normalBias = 0.05; }
-    if (th.night) { const s = (this.spot = new THREE.SpotLight('#dfe8ff', 1500, 95, 0.46, 0.75, 1.55)); this.lights.push(s, s.target); } this.lights.forEach(l => S.add(l));
+    if (th.night) { const s = (this.spot = new THREE.SpotLight('#eef2ff', 620, 95, 0.46, 0.75, 1.55)); this.lights.push(s, s.target); } this.lights.forEach(l => S.add(l)); carLight.uNight.value = th.night ? 1 : 0;
     this.gt = this.gt || glowTexture(); this.smt = this.smt || smokeTexture(); this.smoke = new Particles(Math.round(150 * this.Q.parts), this.smt, false); this.spark = new Particles(90, this.gt, true); this.glow = new Particles(70, this.gt, true); this.skids = new Skids(); this.skids.snow = id === 'yuki'; this.wx = weather(id, this.Q); this.lineA = new LineAssist(); this.lineA.mesh.visible = false; this.fx = [this.smoke.mesh, this.spark.mesh, this.glow.mesh, this.skids.mesh, this.lineA.mesh]; if (this.wx) this.fx.push(this.wx.mesh); this.fx.forEach(m => S.add(m));
     this.key = key; this.busy = false; await step(0.92, '最終確認');
   }
@@ -98,12 +99,21 @@ class Game {
 
   frame(now) {
     const raw = Math.min(100, now - this.last); this.last = now; const dt = Math.min(0.05, raw / 1000); if (!this.world || this.busy) return; if (!document.hidden) this.adapt(raw);
-    if (!this.paused) { this.time += dt; if (this.R) this.tickRace(dt); else if (this.show) { this.showT += dt; this.cars[0]?.sync(this.show, this.T, dt); this.menuCam(dt); } this.world.update(dt, this.time, this.cam.position); this.smoke.update(dt); this.spark.update(dt); }
+    if (!this.paused) { this.time += dt; if (this.R) this.tickRace(dt); else if (this.show) { this.showT += dt; this.cars[0]?.sync(this.show, this.T, dt); this.menuCam(dt); } { const f = this.R ? this.R.player : this.show; this.world.update(dt, this.time, this.cam.position, f?.idx, this.shot === 'race' || !f ? 1 : Math.cos(wrapPi(Math.atan2(this.cl.x - this.cam.position.x, this.cl.z - this.cam.position.z) - this.T.psi[f.idx]))); } this.smoke.update(dt); this.spark.update(dt); }
     this.lightsUpdate(); if (this.wx) { const v = this.R?.player, f = v ? v.vx : 0; this.rv = this.rv || new V3(); if (v) this.rv.set(Math.sin(v.psi) * f, 0, Math.cos(v.psi) * f); else this.rv.set(0, 0, 0); this.wx.mesh.visible = !(v && this.T.tunnel[v.idx]); this.wx.set(this.time, this.cam.position, this.rv); }
     this.r.info.reset(); if (this.post && this.post.main) this.post.render(this.scene, this.cam, this.th, this.R && this.state === 'run' ? clamp((this.R.player.vx - 34) / 60, 0, 0.7) * 0.05 + (this.R.player.boosting ? 0.07 : 0) : 0); else { this.r.setRenderTarget(null); this.r.render(this.scene, this.cam); }
+    if (this.cube) this.cubeStep(); else carLight.uCubeI.value = damp(carLight.uCubeI.value, 0, 3, dt);
+    if (this.sv) { for (const [c, x, y, z, p] of this.sv) { c.x = x; c.y = y; c.z = z; c.psi = p; } this.sv = null; }
     ui.frame?.(dt);
   }
 
+  cubeStep() { // 自車のまわりを1フレームに1面ずつ撮り、塗装に映り込ませる
+    const f = this.R ? this.R.player : this.show; if (!f || !this.cars.length) return; const r = this.r, S = this.scene;
+    if (!this.cubeRT) { this.cubeRT = new THREE.WebGLCubeRenderTarget(this.Q.cube, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.cubeC = new THREE.CubeCamera(0.6, 700, this.cubeRT); this.cubeC.coordinateSystem = r.coordinateSystem; this.cubeC.updateCoordinateSystem(); carLight.uCube.value = this.cubeRT.texture; }
+    const hid = []; for (const o of [...this.cars.map(v => v.root), this.ghostV?.root, ...this.fx]) if (o?.visible) { o.visible = false; hid.push(o); }
+    const C = this.cubeC, n = this.cubeN++; C.position.set(f.x, f.y + 0.95, f.z); C.updateMatrixWorld(); const au = r.shadowMap.autoUpdate, tm = r.toneMapping; r.shadowMap.autoUpdate = false; r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(this.cubeRT, n % 6); r.clear(); r.render(S, C.children[n % 6]); r.setRenderTarget(null); r.shadowMap.autoUpdate = au; r.toneMapping = tm;
+    for (const o of hid) o.visible = true; carLight.uCubeI.value = n < 8 ? 0 : Math.min(1, carLight.uCubeI.value + 0.05);
+  }
   tickRace(dt) {
     const R = this.R, P = R.player, T = this.T;
     if (this.state === 'intro') { this.introT += dt; if (this.introT > 4.6) this.beginCountdown(); }
@@ -121,7 +131,8 @@ class Game {
       this.events(R);
       if (this.state === 'fin') { this.finT += dt; if (this.finT > 2.9 && !this.shown) { this.shown = true; ui.results(this.finish()); } }
     }
-    const lead = this.state === 'run' || this.state === 'fin' ? this.acc : 0; for (const v of this.cars) { const c = v.c; if (c.gone) { v.root.visible = false; continue; } v.root.visible = true; if (lead) { const fs = Math.sin(c.psi), fc = Math.cos(c.psi), ox = c.x, oz = c.z; c.x += (fs * c.vx - fc * c.vy) * lead; c.z += (fc * c.vx + fs * c.vy) * lead; v.sync(c, T, dt); c.x = ox; c.z = oz; } else v.sync(c, T, dt); this.carFx(c, dt); }
+    const lead = this.state === 'run' || this.state === 'fin' ? this.acc : 0; this.sv = []; if (lead) for (const c of R.cars) { this.sv.push([c, c.x, c.y, c.z, c.psi]); const fs = Math.sin(c.psi), fc = Math.cos(c.psi), dx = (fs * c.vx - fc * c.vy) * lead, dz = (fc * c.vx + fs * c.vy) * lead; if (!c.air) c.y += (dx * T.tx[c.idx] + dz * T.tz[c.idx]) * T.grade[c.idx]; c.x += dx; c.z += dz; c.psi -= (c.r || 0) * lead; } // 物理の刻みの端数を補い、車もカメラも同じ時刻で描く
+    for (const v of this.cars) { const c = v.c; if (c.gone) { v.root.visible = false; continue; } v.root.visible = true; v.sync(c, T, dt); this.carFx(c, dt); }
     this.ghostUpdate(P, dt); if (this.save.opt.line && !P.done && this.state !== 'intro') { this.lineA.mesh.visible = true; this.lineA.update(P, T, P.prof); } else this.lineA.mesh.visible = false;
     this.raceCam(dt); let nr = null, nd = 40; for (const c of R.cars) if (c !== P && !c.gone) { const dx = c.x - P.x, dz = c.z - P.z, d = Math.hypot(dx, dz); if (d < nd) { nd = d; nr = { dist: d, rpm: c.rpm, rel: (P.vx - c.vx) * (c.prog > P.prog ? 1 : -1) * 3, side: -(dx * Math.cos(P.psi) - dz * Math.sin(P.psi)) }; } } this.audio.update(P, T, nr);
   }
