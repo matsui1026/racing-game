@@ -191,7 +191,7 @@ function buildWorld(T, Q) {
     for (const y of [6.5, 7.4]) for (const z of [-0.35, 0.35]) g.cyl(0.08, 0.08, hw * 2, 0, y, z, '#9aa1a8', 6, 0, Math.PI / 2);
     for (let k = 0; k < 14; k++) g.cyl(0.045, 0.045, 1.25, -hw + (k + 0.5) * hw / 7, 6.95, 0.35, '#9aa1a8', 5, 0, k % 2 ? 0.75 : -0.75);
     const m = add(g.build(), matVC, { castShadow: true }); m.applyMatrix4(mat4(T.x[0], T.y[0], T.z[0], T.psi[0]));
-    const b1 = signBoard(def.name, Math.min(hw * 1.15, 8.6), 2.0, { bg: '#0b50b0', fg: '#fff', border: true, shield: def.no, emis: night ? 0.95 : 0.15 }); b1.position.set(0, 6.4, -0.55); b1.rotation.y = Math.PI; m.add(b1);
+    const b1 = signBoard(def.name, Math.min(hw * 1.15, 8.6), 2.0, { bg: '#0b50b0', fg: '#fff', border: true, shield: def.no, emis: night ? 0.95 : 0.15 }); b1.position.set(0, 6.4, -0.55); b1.rotation.y = Math.PI; m.add(b1); const b2 = b1.clone(); b2.position.z = 0.55; b2.rotation.y = 0; m.add(b2);
     const chk = makeCanvas(256, 32), cg = chk.getContext('2d'); for (let x = 0; x < 16; x++) for (let y = 0; y < 2; y++) { cg.fillStyle = (x + y) % 2 ? '#17181a' : '#eeeeea'; cg.fillRect(x * 16, y * 16, 16, 16); }
     const line = new THREE.Mesh(new THREE.PlaneGeometry(T.hw * 2 - 0.6, 1.3), new THREE.MeshLambertMaterial({ map: canvasTex(chk), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); line.rotation.x = -Math.PI / 2; line.position.y = 0.03; const lw = new THREE.Group(); lw.add(line); lw.applyMatrix4(mat4(T.x[0], T.y[0], T.z[0], T.psi[0], 1, 1, 1, 0, Math.atan(T.bank[0]))); lw.traverse(o => (o.receiveShadow = true)); group.add(lw);
     // スタート枠
@@ -295,8 +295,10 @@ function signBoard(text, w, h, { bg = '#0b50b0', fg = '#fff', border = false, sh
   const x0 = shield ? H * 1.02 : 0; if (shield) onigiri(g, H * 0.6, H * 0.5, H * 0.37, shield);
   g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; let fs = sub ? H * 0.42 : H * 0.56; g.font = `800 ${fs}px ${SIGN_FONT}`; const mw = WW - x0 - 40, m = g.measureText(text).width; if (m > mw) fs *= mw / m; g.font = `800 ${fs}px ${SIGN_FONT}`; g.fillText(text, x0 + (WW - x0) / 2 - (shield ? 10 : 0), sub ? H * 0.38 : H * 0.53);
   if (sub) { g.font = `700 ${H * 0.2}px Overpass,${SIGN_FONT}`; g.fillText(sub, x0 + (WW - x0) / 2, H * 0.76); }
-  const t = canvasTex(c, { repeat: false }); return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: emis, side: THREE.DoubleSide }));
+  const t = canvasTex(c, { repeat: false }), m0 = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: emis }));
+  const b = new THREE.Mesh(m0.geometry, SIGN_BACK); b.rotation.y = Math.PI; b.position.z = -0.03; m0.add(b); return m0;
 }
+const SIGN_BACK = new THREE.MeshLambertMaterial({ color: '#8b9299' });
 function chevronTexture() {
   const c = makeCanvas(192, 120), g = c.getContext('2d'); g.fillStyle = '#ffc400'; g.fillRect(0, 0, 192, 120); g.strokeStyle = '#17181a'; g.lineWidth = 7; g.strokeRect(4, 4, 184, 112);
   g.fillStyle = '#17181a'; for (const x of [34, 100]) { g.beginPath(); g.moveTo(x, 18); g.lineTo(x + 28, 18); g.lineTo(x + 62, 60); g.lineTo(x + 28, 102); g.lineTo(x, 102); g.lineTo(x + 34, 60); g.closePath(); g.fill(); } return canvasTex(c, { repeat: false });

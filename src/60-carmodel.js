@@ -140,7 +140,7 @@ class CarVisual {
     const st = c.drift ? clamp(-c.beta * 0.9, -0.6, 0.6) : -c.st * clamp(5 / Math.max(5, c.vx * 0.5), 0.14, 0.5);
     this.sa = damp(this.sa || 0, st, 18, dt);
     for (const w of this.wheels) { if (w.f) w.h.rotation.y = this.sa; w.m.rotation.x = c.wheelA; }
-    const b = c.brk > 0.1; this.tail.color.setRGB(b ? 5 : 0.55, b ? 0.35 : 0.02, b ? 0.25 : 0.02);
+    const b = c.brk > 0.1; this.tail.color.setRGB(b ? 1.7 : 0.3, b ? 0.012 : 0.006, b ? 0.01 : 0.006);
   }
   dispose() { for (const k of ['paint', 'glass', 'trim', 'head', 'tail', 'wm']) this[k].dispose(); }
 }

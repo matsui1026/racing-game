@@ -7,7 +7,7 @@ const Store = {
   save(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch {} },
   ghost(k, v) { try { if (v) localStorage.setItem('touge-ghost-' + k, JSON.stringify(v)); else return JSON.parse(localStorage.getItem('touge-ghost-' + k) || 'null'); } catch { return null; } },
 };
-const DIFFS = { easy: { name: 'ビギナー', note: '自動減速とハンドル補助あり', steer: 0.5, brake: 0.8, skill: -0.075, catchup: 0.05, bonus: 1 }, sport: { name: 'スポーツ', note: '補助は控えめ。報酬 1.25 倍', steer: 0.2, brake: 0.3, skill: -0.015, catchup: 0.035, bonus: 1.25 }, pro: { name: 'プロ', note: '補助なし。報酬 1.6 倍', steer: 0, brake: 0, skill: 0.03, catchup: 0.012, bonus: 1.6 } };
+const DIFFS = { easy: { name: 'ビギナー', note: '自動減速とハンドル補助あり', steer: 0.5, brake: 0.8, skill: -0.075, catchup: 0.1, bonus: 1 }, sport: { name: 'スポーツ', note: '補助は控えめ。報酬 1.25 倍', steer: 0.2, brake: 0.3, skill: -0.015, catchup: 0.06, bonus: 1.25 }, pro: { name: 'プロ', note: '補助なし。報酬 1.6 倍', steer: 0, brake: 0, skill: 0.03, catchup: 0.02, bonus: 1.6 } };
 const MODE_NAME = { race: 'レース', duel: '一騎打ち', elim: '最下位脱落', time: 'タイムアタック', drift: 'ドリフト審査' };
 const BOSS = {
   coast: { name: '三上', title: '潮風の', car: 'mizuki', color: '#e8762a', a: '観光なら帰りな。この海岸線は、俺の庭だ。', win: '……いい走りだ。桜坂に行け。もっと速い奴がいる。', lose: '潮の匂いを覚えて、また来な。' },
@@ -20,12 +20,12 @@ const CH_REQ = { coast: [0, 0.905], sakura: [0.25, 0.92], maple: [0.7, 0.93], yu
 const CHAPTERS = [];
 for (const rev of [false, true]) for (const t of TRACKS) {
   const lv = TRACKS.indexOf(t) + (rev ? 5 : 0), id = t.id + (rev ? '_r' : ''), mult = [1, 1.5, 2.2, 3, 4, 5, 6, 7, 8.5, 10][lv];
-  const sp = { coast: 'time', sakura: 'drift', maple: 'elim', yuki: 'drift', wangan: 'elim' }[t.id], m2 = rev ? { time: 'elim', drift: 'time', elim: 'drift' }[sp] : sp;
-  const tier = [['hayate'], ['hayate', 'mizuki'], ['mizuki', 'kurogane'], ['mizuki', 'kurogane', 'raiden'], ['raiden', 'shiranui'], ['raiden'], ['raiden', 'shiranui'], ['shiranui'], ['shiranui', 'amatsu'], ['amatsu']][lv], up = [0, 0, 1, 1, 1, 2, 2, 2, 2, 3][lv], sk = 0.885 + Math.min(lv, 7) * 0.012;
+  const sp = { coast: 'time', sakura: 'drift', maple: 'elim', yuki: 'drift', wangan: 'elim' }[t.id], m2 = rev ? { time: 'elim', drift: 'time', elim: t.id === 'wangan' ? 'time' : 'drift' }[sp] : sp;
+  const tier = [['hayate'], ['hayate', 'mizuki'], ['mizuki', 'kurogane'], ['mizuki', 'kurogane', 'raiden'], ['kurogane', 'raiden', 'shiranui'], ['raiden'], ['raiden', 'shiranui'], ['shiranui'], ['shiranui', 'amatsu'], ['amatsu']][lv], up = [0, 0, 1, 1, 1, 2, 2, 2, 2, 3][lv], sk = [0.855, 0.87, 0.885, 0.89, 0.9, 0.91, 0.92, 0.922, 0.94, 0.95][lv];
   CHAPTERS.push({ id, track: t.id, rev, lv, name: t.name + (rev ? ' 逆走' : ''), events: [
     { id: id + '-1', mode: 'race', laps: 2, n: 7, reward: 2600 * mult, sk, tier, up },
     { id: id + '-2', mode: m2, laps: m2 === 'elim' ? 9 : 2, n: m2 === 'elim' ? 5 : 0, reward: 2200 * mult, sk: sk + 0.005, tier, up, every: 22 },
-    { id: id + '-3', mode: 'duel', laps: 2, n: 1, reward: 4600 * mult, sk: sk + 0.045, boss: BOSS[t.id], tier: [rev && lv < 9 ? 'shiranui' : rev ? 'amatsu' : BOSS[t.id].car], up: rev ? 2 + (lv > 7) : up },
+    { id: id + '-3', mode: 'duel', laps: 2, n: 1, reward: 4600 * mult, sk: sk + 0.035, boss: BOSS[t.id], tier: [rev && lv < 9 ? 'shiranui' : rev ? 'amatsu' : BOSS[t.id].car], up: rev ? 1 + (lv > 6) + (lv > 8) : up },
   ].map((e, i) => ({ ...e, track: t.id, rev, lv, ch: id, i })) });
 }
 const evById = id => { for (const c of CHAPTERS) for (const e of c.events) if (e.id === id) return e; };
@@ -34,7 +34,7 @@ const eventOpen = (s, e) => { const k = CHAPTERS.findIndex(c => c.id === e.ch); 
 const nextEvent = s => { for (let k = 0; k < CHAPTERS.length; k++) for (const e of CHAPTERS[k].events) if (!(s.stars[e.id] > 0)) return eventOpen(s, e) ? e : null; return null; };
 const totalStars = s => Object.values(s.stars).reduce((a, b) => a + b, 0);
 function idealTime(T, spec) { const p = speedProfile(T, spec); let t = 0; for (let i = 0; i < T.N; i++) t += T.ds / p[i]; return t; }
-const timeTargets = (T, spec) => { const t = idealTime(T, spec); return [t * 1.13, t * 1.19, t * 1.3]; }; // 金・銀・銅(1周)
+const timeTargets = (T, spec) => { const t = idealTime(T, spec); return [t * 1.095, t * 1.16, t * 1.3]; }; // 金・銀・銅(1周)
 const driftTargets = T => { let a = 0; for (const c of T.corners) a += c.ang * (c.sev + 1); return [a * 175, a * 105, a * 50].map(v => Math.round(v / 100) * 100); }; // 2周合計
 function dailyEvent(d = new Date()) {
   const k = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(), r = makeRng(k), t = TRACKS[r() * 5 | 0], car = CARS[1 + (r() * 5 | 0)], mode = ['time', 'race', 'drift', 'elim'][r() * 4 | 0];

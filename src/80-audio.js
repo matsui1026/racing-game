@@ -8,7 +8,7 @@ class GameAudio {
     let c; try { c = this.ctx = new AC({ latencyHint: 'interactive' }); } catch { return; }
     const G2 = (v, to) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; };
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.18; comp.connect(c.destination);
-    this.master = G2(0.85, comp); this.sfx = G2(this.vol.sfx, this.master); this.bgm = G2(this.vol.bgm * 0.5, this.master); this.world = G2(1, this.sfx);
+    this.master = G2(0.85, comp); this.sfx = G2(this.vol.sfx, this.master); this.bgm = G2(this.vol.bgm * 0.8, this.master); this.world = G2(1, this.sfx);
     const L = c.sampleRate * 2, nb = (this.noise = c.createBuffer(1, L, c.sampleRate)), d = nb.getChannelData(0); for (let i = 0; i < L; i++) d[i] = Math.random() * 2 - 1;
     const ir = c.createBuffer(2, c.sampleRate * 1.3, c.sampleRate); for (let k = 0; k < 2; k++) { const q = ir.getChannelData(k); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / q.length, 2.6); }
     const cv = c.createConvolver(); cv.buffer = ir; this.rev = G2(0, cv); this.world.connect(this.rev); cv.connect(this.sfx);
@@ -16,7 +16,7 @@ class GameAudio {
     this.sq1 = loop('bandpass', 1150, 9); this.sq2 = loop('bandpass', 1780, 12); this.wind = loop('lowpass', 500, 0.4); this.road = loop('lowpass', 180, 0.6); this.scr = loop('bandpass', 2600, 1.2); this.bst = loop('bandpass', 700, 1.0);
     this.on = true; this.ctx.resume?.(); this.setTrack(this.want || 'menu');
   }
-  setVol(k, v) { this.vol[k] = v; if (this.on) this[k].gain.setTargetAtTime(k === 'bgm' ? v * 0.5 : v, this.ctx.currentTime, 0.03); }
+  setVol(k, v) { this.vol[k] = v; if (this.on) this[k].gain.setTargetAtTime(k === 'bgm' ? v * 0.8 : v, this.ctx.currentTime, 0.03); }
   engineBuf(cyl, bright) { // 爆発パルス列を1ループ分描く
     const c = this.ctx, sr = c.sampleRate, f = 3000 / 60 * cyl / 2, cycles = 6, n = cyl * cycles, len = Math.round(sr * n / f), b = c.createBuffer(1, len, sr), d = b.getChannelData(0), r = makeRng(cyl * 7 + (bright ? 3 : 1)), per = Array.from({ length: cyl }, () => 0.75 + r() * 0.5);
     for (let k = 0; k < n; k++) { const s0 = k / f * sr, a = per[k % cyl] * (0.94 + r() * 0.12), T1 = sr / f; for (let i = 0; i < T1 * 3; i++) { const t = i / sr, p = Math.floor(s0 + i) % len; const e1 = Math.exp(-t * f * (bright ? 1.5 : 2.2)), e2 = Math.exp(-t * f * 5); d[p] += a * (Math.sin(TAU * f * 1.0 * t) * e1 * 0.9 + Math.sin(TAU * (bright ? f * 3.1 : f * 2.02) * t + 0.4) * e1 * (bright ? 0.55 : 0.3) + (r() * 2 - 1) * e2 * (bright ? 0.55 : 0.28) + Math.sin(TAU * f * 0.5 * t) * e1 * 0.5); } }
@@ -68,7 +68,7 @@ class GameAudio {
   }
   // ── BGM:先読みシーケンサ
   setTrack(name) { this.want = name; if (!this.on) return; if (this.cur === name) return; this.cur = name; this.step = 0; this.next = this.ctx.currentTime + 0.12; clearInterval(this.iv); if (name) this.iv = setInterval(() => this.seq(), 40); }
-  duck(v) { if (this.on) this.bgm.gain.setTargetAtTime(this.vol.bgm * 0.5 * v, this.ctx.currentTime, 0.15); }
+  duck(v) { if (this.on) this.bgm.gain.setTargetAtTime(this.vol.bgm * 0.8 * v, this.ctx.currentTime, 0.15); }
   seq() {
     const S = SONGS[this.cur]; if (!S || this.ctx.state !== 'running') { this.next = this.ctx.currentTime + 0.1; return; } if (this.next < this.ctx.currentTime - 0.3) this.next = this.ctx.currentTime + 0.05;
     while (this.next < this.ctx.currentTime + 0.16) { this.note(S, this.step, this.next - this.ctx.currentTime); this.next += 60 / S.bpm / 4; this.step++; }

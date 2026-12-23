@@ -50,7 +50,7 @@ function stepRace(R, input, dt = DT) {
     if (c.draft > 0.3) c.boost = Math.min(1, c.boost + dt * 0.05 * c.draft);
   }
   for (const c of R.cars) {
-    if (c.out) { c.vx *= 1 - dt; c.vy = 0; if (!c.gone) { aiControl(c, c.ai || (c.ai = makeDriver(0.6, Math.random)), T, c.prof, R, dt, c.ctrl); c.ctrl.thr = 0; c.ctrl.brk = 0.5; stepCar(c, T, c.ctrl, dt); if (carSpeed(c) < 1) c.gone = true; } continue; }
+    if (c.out) { c.vx *= 1 - dt; c.vy = 0; if (!c.gone) { aiControl(c, c.ai || (c.ai = makeDriver(0.6, Math.random)), T, c.prof, R, dt, c.ctrl); c.ctrl.thr = 0; c.ctrl.brk = 0.5; stepCar(c, T, c.ctrl, dt); if (carSpeed(c) < 1 && c !== P) c.gone = true; } continue; }
     if (c === P && !c.done && !input.auto) {
       c.ctrl.thr = input.thr; c.ctrl.boost = input.boost; c.ctrl.hand = input.hand; c.ctrl.tap = input.brk;
       c.ctrl.steer = assistSteer(c, T, input.steer, cfg.assist.steer);
@@ -71,6 +71,8 @@ function stepRace(R, input, dt = DT) {
       else if (c._ds) { c._dl += dt; if (c._dl > 0.7 || c.wall > 0.5) { if (c.wall > 0.5) c._ds *= 0.5; if (c._ds > 60) { E.push({ t: 'drift', v: c._ds }); c.driftTotal += c._ds; c.driftBest = Math.max(c.driftBest, c._ds); } c.driftScore = 0; c._ds = 0; } }
       const rel = Math.abs(wrapPi(c.psi - T.psi[c.idx]));
       c.wrongT = rel > 2 && carSpeed(c) > 3 ? c.wrongT + dt : 0;
+      c.stuckT = !c.done && R.time > 4 && carSpeed(c) < 3 && (input.thr > 0.5 || input.brk < 0.1) ? (c.stuckT || 0) + dt : 0;
+      if (c.wrongT > 2.6 || c.stuckT > 2.2) { const n = c.lap; placeCar(c, T, c.idx, clamp(T.line[c.idx], -T.hw + 1.6, T.hw - 1.6)); c.vx = 12; c.lap = n; c.wrongT = c.stuckT = 0; E.push({ t: 'reset' }); }
     }
     if (c.lap > lap0 && c.lap > c.maxLap - 1 && !c.done) {
       if (c.lap === 0) { c.lapT = 0; c.maxLap = Math.max(c.maxLap, 0); if (c === P) { R.ghostRec = []; E.push({ t: 'go0' }); } }
