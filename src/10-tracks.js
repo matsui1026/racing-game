@@ -48,7 +48,7 @@ TRACKS.find(t => t.id === 'wangan').name = '湾岸ナイトライン';
 
 const SEG = 2; // サンプル間隔の目安(m)
 
-function buildTrack(def, reverse = false) {
+function trackDense(def, reverse) {
   let cp = def.pts;
   if (reverse) cp = cp.slice().reverse();
   const n = cp.length, dense = [], sc = def.scale || 1;
@@ -64,6 +64,10 @@ function buildTrack(def, reverse = false) {
       dense.push([0, 1, 2].map(k => a[k] * w0 + b[k] * w1 + c[k] * w2 + d[k] * w3));
     }
   }
+  return dense;
+}
+function buildTrack(def, reverse = false) {
+  const dense = trackDense(def, reverse);
   // 弧長で等間隔に取り直す
   const M = dense.length, cum = [0];
   for (let i = 0; i < M; i++) { const p = dense[i], q = dense[(i + 1) % M]; cum.push(cum[i] + Math.hypot(q[0] - p[0], q[1] - p[1])); }
