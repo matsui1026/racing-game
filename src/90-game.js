@@ -22,7 +22,7 @@ class Game {
   constructor(canvas, save) {
     this.save = save; this.canvas = canvas; this.audio = new GameAudio(); this.audio.vol = { bgm: save.opt.bgm, sfx: save.opt.sfx };
     const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false }));
-    r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.type = THREE.PCFSoftShadowMap; r.info.autoReset = false; r.setClearColor('#0b1a33');
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.debug.checkShaderErrors = false; r.shadowMap.type = THREE.PCFSoftShadowMap; r.info.autoReset = false; r.setClearColor('#0b1a33');
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(60, 1, 0.25, 3400); this.cp = new V3(); this.cl = new V3(); this.cy = 0; this.shake = 0; this.fov = 60;
     this.input = new Input(canvas); this.inp = { steer: 0, thr: 0, brk: 0, boost: false, hand: false }; this.time = 0; this.scale = 1; this.ft = []; this.cars = []; this.state = 'boot'; this.shot = 'home';
     this.pickQuality(); addEventListener('resize', () => this.resize()); this.resize();
@@ -88,7 +88,7 @@ class Game {
     this.targets = ev.mode === 'time' ? timeTargets(T, spec) : ev.mode === 'drift' ? driftTargets(T) : null; R.player.maxGear = 6; R.player.spec.id = spec.id;
     this.clearCars(); for (const c of R.cars) { const v = new CarVisual(c.spec.id, c === R.player ? (ev.loan ? CARS.find(q => q.id === ev.loan).color : s.cars[s.cur].color) : c.color, c === R.player ? this.Q : { ...this.Q, clear: false }); v.c = c; this.scene.add(v.root); this.cars.push(v); c.vis = v; }
     this.gk = ev.track + (ev.rev ? '_r' : ''); this.ghost = ev.mode === 'time' ? Store.ghost(this.gk) : null; if (this.ghost && CARS.some(c => c.id === this.ghost.car)) { const v = (this.ghostV = new CarVisual(this.ghost.car, '#8fd0ff', { ...QUAL.low, shadow: 1, clear: false })); v.root.traverse(m => { if (m.isMesh) { m.castShadow = false; m.material = v.gm = v.gm || new THREE.MeshBasicMaterial({ color: '#7cc8ff', transparent: true, opacity: 0.26, depthWrite: false }); } }); v.root.visible = false; this.scene.add(v.root); }
-    this.skids.clear(); this.smoke.clear(); this.spark.clear(); this.hist = []; this.histT = 0; this.rewinds = ev.mode === 'time' ? 0 : s.opt.diff === 'pro' ? 1 : 3; this.acc = 0; this.ts = 1; this.state = 'intro'; this.introT = 0; this.cdT = 0; this.cd = 4; this.paused = false; this.input.reset(); this.rocket = null; this.shot = 'race'; this.finT = 0; this.driveT = 0; this.r.compile(this.scene, this.cam);
+    this.skids.clear(); this.smoke.clear(); this.spark.clear(); this.hist = []; this.histT = 0; this.rewinds = ev.mode === 'time' ? 0 : s.opt.diff === 'pro' ? 1 : 3; this.acc = 0; this.ts = 1; this.state = 'intro'; this.introT = 0; this.cdT = 0; this.cd = 4; this.paused = false; this.input.reset(); this.rocket = null; this.shot = 'race'; this.finT = 0; this.driveT = 0; prog?.(0.95, '最終確認'); await this.warm();
     this.audio.setTrack(ev.track); this.audio.duck(0.55); this.audio.startEngine(spec.id); ui.raceStart(ev, R);
   }
   beginCountdown() { if (this.state !== 'intro') return; this.state = 'grid'; this.cdT = 0; this.cd = 4; this.snapCam = true; ui.introEnd(); }
@@ -107,6 +107,10 @@ class Game {
     ui.frame?.(dt);
   }
 
+  async warm() { // 描画プログラムを読込画面のうちに用意し、走り出しの引っかかりを防ぐ
+    const r = this.r, tm = r.toneMapping; this.busy = true; try { if (this.post?.main) { r.setRenderTarget(this.post.main); r.toneMapping = THREE.NoToneMapping; } const p = r.compileAsync(this.scene, this.cam); r.setRenderTarget(null); r.toneMapping = tm; await Promise.race([p, new Promise(q => setTimeout(q, 9000))]); } catch (e) { console.warn(e); } r.setRenderTarget(null); r.toneMapping = tm; this.busy = false;
+    const n = r.info.render.frame; await new Promise(q => { const t = performance.now(), f = () => (r.info.render.frame > n + 1 || performance.now() - t > 1500 ? q() : setTimeout(f, 30)); f(); }); this.last = performance.now(); this.ft.length = 0;
+  }
   cubeStep() { // 自車のまわりを1フレームに1面ずつ撮り、塗装に映り込ませる
     const f = this.R ? this.R.player : this.show; if (!f || !this.cars.length) return; const r = this.r, S = this.scene;
     if (!this.cubeRT) { this.cubeRT = new THREE.WebGLCubeRenderTarget(this.Q.cube, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.cubeC = new THREE.CubeCamera(0.6, 700, this.cubeRT); this.cubeC.coordinateSystem = r.coordinateSystem; this.cubeC.updateCoordinateSystem(); carLight.uCube.value = this.cubeRT.texture; }

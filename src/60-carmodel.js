@@ -221,44 +221,42 @@ const _atlas = {}, carLight = { uCube: { value: null }, uCubeI: { value: 0 }, uN
 function carPaint(id, color, Q, hi) { // 塗装:メタリック粒子+クリア層。図面を貼り、溝は法線で彫る
   const sz = hi && Q.clear ? 2048 : 1024, k = id + sz, A = (_atlas[k] = _atlas[k] || carAtlas(id, sz)), B = BODY[id];
   const M = new THREE.MeshPhysicalMaterial({ color, metalness: 0.0, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1 }), U = (M.U = { uC: { value: A.color }, uD: { value: A.data }, uTail: { value: new THREE.Color() }, uHead: { value: new THREE.Color(1.2, 1.25, 1.35) }, uSz: { value: sz }, uFl: { value: 0.5 } });
-  const S0 = carShape(id); M.defines = { ...M.defines, ...(Q.clear ? { DYNCUBE: 1 } : {}), ...(B.box ? {} : { LAMP: `vec4(${S0.lamp.map(x => x.toFixed(4)).join(',')})`, LAMP_X: (B.W * 0.2).toFixed(3) }) };
+  const S0 = carShape(id); M.defines = { ...M.defines, ...(Q.clear ? { DYNCUBE: 1 } : {}) }; Object.assign(U, { uEnd: { value: B.L / 2 - 0.46 }, uLamp: { value: new THREE.Vector4(...S0.lamp) }, uLampX: { value: B.box ? 99 : B.W * 0.2 } });
   M.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, carLight);
     s.vertexShader = 'attribute float zone;varying vec3 oP;varying vec3 oN;varying float oZ;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\noP=position;oN=normal;oZ=zone;');
-    s.fragmentShader = `varying vec3 oP;varying vec3 oN;varying float oZ;uniform sampler2D uC,uD;uniform vec3 uTail,uHead;uniform float uFl,uNight;
+    s.fragmentShader = `varying vec3 oP;varying vec3 oN;varying float oZ;uniform sampler2D uC,uD;uniform vec3 uTail,uHead;uniform float uFl,uNight,uEnd,uLampX;uniform vec4 uLamp;
       #ifdef DYNCUBE
       uniform samplerCube uCube;uniform float uCubeI;
       #endif
       vec4 dC,dD;float hsh(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
       void carDecal(){vec3 P=oP,N=normalize(oN),dx=dFdx(P),dy=dFdy(P);vec2 u,gx,gy;const float K=1./2048.;float p=409.6*K,e=468.114*K;
         if(oZ>1.5){dC=vec4(0.);dD=vec4(.3,.5,0.,1.);return;}
-        bool endF=oZ<.5&&abs(P.z)>${(B.L / 2 - 0.46).toFixed(3)}&&abs(N.z)>.56;
+        bool endF=oZ<.5&&abs(P.z)>uEnd&&abs(N.z)>.56;
         if(endF){float s=P.z>0.?1.:-1.;u=vec2((P.z>0.?1536.:512.)*K+s*P.x*e,1722.*K-P.y*e);gx=vec2(s*dx.x,-dx.y)*e;gy=vec2(s*dy.x,-dy.y)*e;}
         else if(abs(N.x)>(oZ>.5?.62:.66)){u=vec2((P.z+2.5)*p,640.*K-P.y*p);gx=vec2(dx.z,-dx.y)*p;gy=vec2(dy.z,-dy.y)*p;}
         else {float s=P.x<0.?-1.:1.;u=vec2((P.z+2.5)*p,640.*K+abs(P.x)*p);gx=vec2(dx.z,dx.x*s)*p;gy=vec2(dy.z,dy.x*s)*p;}
         dC=textureGrad(uC,u,gx,gy);dD=textureGrad(uD,u,gx,gy);
-        #ifdef LAMP
-        {float yl=mix(LAMP.y,LAMP.w,(P.z-LAMP.x)/(LAMP.z-LAMP.x)),q=P.y-yl,k=clamp(q/max(fwidth(q),1e-4)+.5,0.,1.)*step(LAMP.x-.09,P.z)*step(LAMP_X,abs(P.x))*step(oZ,.5);float s=P.x<0.?-1.:1.;
+        {float yl=mix(uLamp.y,uLamp.w,(P.z-uLamp.x)/(uLamp.z-uLamp.x)),q=P.y-yl,k=clamp(q/max(fwidth(q),1e-4)+.5,0.,1.)*step(uLamp.x-.09,P.z)*step(uLampX,abs(P.x))*step(oZ,.5);float s=P.x<0.?-1.:1.;
         if(k>0.){u=vec2((P.z+2.5)*p,640.*K+abs(P.x)*p);gx=vec2(dx.z,dx.x*s)*p;gy=vec2(dy.z,dy.x*s)*p;vec4 c=textureGrad(uC,u,gx,gy),e2=textureGrad(uD,u,gx,gy);dC=mix(dC,c,k);dD=mix(dD,e2,k);}}
-        #endif
         }
       ` + s.fragmentShader
       .replace('#include <color_fragment>', '#include <color_fragment>\ncarDecal();float dA=dC.a;diffuseColor.rgb=mix(diffuseColor.rgb,dC.rgb,dA);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,dD.r,smoothstep(.0,.6,dA));')
-      .replace('#include <metalnessmap_fragment>', 'float gls=smoothstep(.14,.06,dD.r)*step(.5,dA);float metalnessFactor=mix(uFl*.62,gls*.35,smoothstep(0.,.5,dA));')
+      .replace('#include <metalnessmap_fragment>', 'float gls=smoothstep(.14,.06,dD.r)*step(.5,dA);float metalnessFactor=mix(uFl*.52,gls*.35,smoothstep(0.,.5,dA));')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         {vec2 hd=vec2(dFdx(dD.g),dFdy(dD.g))*.020;vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1)*faceDirection;vec3 g=sign(dt)*(hd.x*r1+hd.y*r2);normal=normalize(abs(dt)*normal-clamp(g,-abs(dt)*1.2,abs(dt)*1.2));
         float fd=length(vViewPosition);float fk=(1.-smoothstep(2.,9.,fd))*(1.-dA)*uFl;vec3 fq=floor(oP*950.);normal=normalize(normal+(vec3(hsh(fq),hsh(fq+7.),hsh(fq+13.))-.5)*.16*fk);}`)
       .replace('#include <clearcoat_normal_fragment_maps>', 'clearcoatNormal=normalize(mix(clearcoatNormal,normal,smoothstep(.1,.5,dA)));')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=dD.b*dD.b*(oP.z<0.?uTail:uHead)*step(.02,dA);')
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=1.-smoothstep(.2,.4,dD.r)*dA;material.clearcoatF0=vec3(mix(.085,.17,gls));\n#endif')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=1.-smoothstep(.2,.4,dD.r)*dA;material.clearcoatF0=vec3(mix(.055,.15,gls));\n#endif')
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
         #if defined(DYNCUBE)&&defined(USE_CLEARCOAT)&&defined(USE_ENVMAP)
         if(uCubeI>0.){vec3 rv=inverseTransformDirection(reflect(-geometryViewDir,geometryClearcoatNormal),viewMatrix);clearcoatRadiance=mix(clearcoatRadiance,textureLod(uCube,rv,.6).rgb,uCubeI);}
         #endif
         radiance*=1.+uNight*1.4;clearcoatRadiance*=1.+uNight*.8;iblIrradiance+=uNight*vec3(1.,.86,.68)*(.35+.95*max(normalize(oN).y,0.));{float ao=smoothstep(-.05,.55,oP.y)*.75+.25;float up=clamp(normalize(oN).y*.5+.5,0.,1.);ao*=mix(.55,1.,up);iblIrradiance*=ao;radiance*=mix(ao,1.,.4);}`);
   };
-  M.customProgramCacheKey = () => 'car' + id + (Q.clear ? 1 : 0); return M;
+  M.customProgramCacheKey = () => 'car' + (Q.clear ? 1 : 0); return M;
 }
 
 function wheelGeometry(style = 0, hi = true) { // 半径1・幅1に正規化(x軸が回転軸、外側が+x)
