@@ -1,0 +1,119 @@
+// ───────── レース進行(描画に依存しない) ─────────
+const RIVALS = ['佐伯', '楠木', '三上', '御子柴', '早乙女', '鬼塚', '黒瀬', '天野', '白鳥', '榊', '真壁', '篠宮'];
+const DT = 1 / 120;
+
+/* cfg:{track, reverse, laps, mode:'race'|'duel'|'elim'|'time'|'drift', playerSpec, rivals:[{spec,skill,name}], assist:{steer,brake}, gridPos, catchup} */
+function makeRace(cfg) {
+  const T = cfg.T, rng = makeRng(cfg.seed || 7);
+  const player = makeCar(cfg.playerSpec);
+  player.isPlayer = true; player.name = 'あなた';
+  const others = (cfg.rivals || []).map(r => { const c = makeCar(r.spec); c.name = r.name; c.ai = makeDriver(r.skill, rng); c.ai.boostOK = r.boost !== false; c.color = r.color; c.boss = r.boss; return c; });
+  const grid = others.slice(); grid.splice(clamp(cfg.gridPos ?? others.length, 0, others.length), 0, player);
+  const profs = new Map();
+  for (const c of grid) { const k = c.spec.id + c.spec.grip.toFixed(3) + c.spec.vmax.toFixed(1) + c.spec.brake.toFixed(2); if (!profs.has(k)) profs.set(k, speedProfile(T, c.spec)); c.prof = profs.get(k); }
+  grid.forEach((c, n) => {
+    const back = cfg.mode === 'time' || cfg.mode === 'drift' ? 60 : 7 + n * 7.5;
+    placeCar(c, T, mod(T.N - Math.round(back / T.ds), T.N), others.length ? (n % 2 ? 1 : -1) * Math.min(2.3, T.hw * 0.42) : 0);
+    c.lap = -1; trackUpdate(c, T); c.lapT = 0; c.laps = []; c.best = null; c.done = false; c.out = false; c.ctrl = { steer: 0, thr: 0, brk: 0, boost: false, hand: false }; c.maxLap = 0; c.top = 0; c.hits = 0; c.driftBest = 0; c.driftTotal = 0; c.passes = 0; c.wrongT = 0;
+  });
+  return { cfg, T, cars: grid, player, time: 0, state: 'grid', order: grid.slice(), events: [], laps: cfg.laps, elimT: 0, finished: 0, sectors: [], ghostRec: [], pos: grid.indexOf(player) + 1 };
+}
+function placeCar(c, T, i, d) {
+  c.idx = i; c.d = d; c.x = T.x[i] + T.nx[i] * d; c.z = T.z[i] + T.nz[i] * d; c.psi = T.psi[i]; c.y = surfaceY(T, i, c.x, c.z);
+  c.vx = c.vy = c.r = c.vyUp = 0; c.st = 0; c.drift = 0; c.beta = 0; c.air = false; c.gear = 0;
+}
+
+function assistSteer(c, T, input, level) {
+  if (!level || c.drift) return input;
+  const free = 1 - Math.min(1, Math.abs(input) * 1.15);
+  const hold = level > 0.6 ? lerp(c.d, T.line[c.idx], 0.45) : clamp(c.d, -T.hw + 1.4, T.hw - 1.4);
+  const auto = pursuit(c, T, hold, 9 + carSpeed(c) * 0.42);
+  // 入力が曲がりたい方向と一致していれば補助を足し、逆なら退く
+  const help = input * auto >= 0 ? Math.max(free, 0.35) : free;
+  return clamp(input + auto * level * help, -1, 1);
+}
+function assistBrake(c, T, prof, brk, level) {
+  if (!level || c.drift) return brk;
+  const V = carSpeed(c), v = prof[(c.idx + Math.round(V * 0.16 / T.ds)) % T.N] * (level > 0.6 ? 0.985 : 1.09);
+  return Math.max(brk, clamp((V - v) / 5, 0, 1) * (V > v + 0.4 ? 1 : 0));
+}
+
+function stepRace(R, input, dt = DT) {
+  const { T, cfg, player: P } = R, E = R.events;
+  if (R.state === 'grid') return;
+  R.time += dt;
+  // スリップストリーム
+  for (const c of R.cars) {
+    let dr = 0;
+    for (const o of R.cars) if (o !== c && !o.out) { const g = o.prog - c.prog; if (g > 3.5 && g < 26 && Math.abs(o.d - c.d) < 1.7) dr = Math.max(dr, 1 - (g - 3.5) / 26); }
+    c.draft = damp(c.draft, carSpeed(c) > 22 ? dr : 0, 4, dt);
+    if (c.draft > 0.3) c.boost = Math.min(1, c.boost + dt * 0.05 * c.draft);
+  }
+  for (const c of R.cars) {
+    if (c.out) { c.vx *= 1 - dt; c.vy = 0; if (!c.gone) { aiControl(c, c.ai || (c.ai = makeDriver(0.6, Math.random)), T, c.prof, R, dt, c.ctrl); c.ctrl.thr = 0; c.ctrl.brk = 0.5; stepCar(c, T, c.ctrl, dt); if (carSpeed(c) < 1 && c !== P) c.gone = true; } continue; }
+    if (c === P && !c.done && !input.auto) {
+      c.ctrl.thr = input.thr; c.ctrl.boost = input.boost; c.ctrl.hand = input.hand; c.ctrl.tap = input.brk;
+      c.ctrl.steer = assistSteer(c, T, input.steer, cfg.assist.steer);
+      c.ctrl.brk = assistBrake(c, T, c.prof, input.brk, cfg.assist.brake);
+      if (c.ctrl.brk > input.brk + 0.05) c.ctrl.thr = 0;
+    } else {
+      c.ai = c.ai || makeDriver(0.86, Math.random);
+      const s = c.ai.skill; if (c.done) c.ai.skill = Math.min(s, 0.8);
+      if (!c.done && !c.isPlayer && cfg.catchup) { const gap = c.prog - P.prog; c.ai.band = 1 - clamp(gap / 260, -0.55, 0.8) * cfg.catchup; }
+      c.ctrl.tap = 0; aiControl(c, c.ai, T, c.prof, R, dt, c.ctrl); c.ai.skill = s;
+    }
+    const lap0 = c.lap;
+    stepCar(c, T, c.ctrl, dt);
+    c.lapT += dt; c.top = Math.max(c.top, c.vx);
+    if (c === P) {
+      if (c.hit > 0.95 && !c._h) { c.hits++; c._h = true; } if (c.hit < 0.3) c._h = false;
+      if (c.drift) { c._ds = c.driftScore; c._dl = 0; }
+      else if (c._ds) { c._dl += dt; if (c._dl > 0.7 || c.wall > 0.5) { if (c.wall > 0.5) c._ds *= 0.5; if (c._ds > 60) { E.push({ t: 'drift', v: c._ds }); c.driftTotal += c._ds; c.driftBest = Math.max(c.driftBest, c._ds); } c.driftScore = 0; c._ds = 0; } }
+      const rel = Math.abs(wrapPi(c.psi - T.psi[c.idx]));
+      c.wrongT = rel > 2 && carSpeed(c) > 3 ? c.wrongT + dt : 0;
+      c.stuckT = !c.done && R.time > 4 && carSpeed(c) < 3 && (input.thr > 0.5 || input.brk < 0.1) ? (c.stuckT || 0) + dt : 0;
+      if (c.wrongT > 2.6 || c.stuckT > 2.2) { const n = c.lap; placeCar(c, T, c.idx, clamp(T.line[c.idx], -T.hw + 1.6, T.hw - 1.6)); c.vx = 12; c.lap = n; c.wrongT = c.stuckT = 0; E.push({ t: 'reset' }); }
+    }
+    if (c.lap > lap0 && c.lap > c.maxLap - 1 && !c.done) {
+      if (c.lap === 0) { c.lapT = 0; c.maxLap = Math.max(c.maxLap, 0); if (c === P) { R.ghostRec = []; E.push({ t: 'go0' }); } }
+      if (c.lap > c.maxLap) {
+        c.maxLap = c.lap; c.laps.push(c.lapT);
+        const best = c.best == null || c.lapT < c.best; if (best) c.best = c.lapT;
+        if (c === P) { E.push({ t: 'lap', v: c.lapT, best, n: c.lap, rec: R.ghostRec }); R.ghostRec = []; }
+        c.lapT = 0;
+        if (c.lap >= R.laps && cfg.mode !== 'elim') finishCar(R, c);
+      }
+    }
+  }
+  for (let i = 0; i < R.cars.length; i++) for (let j = i + 1; j < R.cars.length; j++) {
+    const a = R.cars[i], b = R.cars[j];
+    if (a.gone || b.gone) continue;
+    const h = carsCollide(a, b);
+    if (h > 1.2 && (a === P || b === P)) { E.push({ t: 'bump', v: h }); P.hit = Math.max(P.hit, Math.min(0.7, h / 12)); }
+  }
+  // 順位
+  R.order.sort((a, b) => (a.done && b.done ? a.place - b.place : a.done ? -1 : b.done ? 1 : (a.out - b.out) || b.prog - a.prog));
+  const pos = R.order.indexOf(P) + 1;
+  if (pos !== R.pos && !P.done) { if (R.time > 2.5) { E.push({ t: 'pos', v: pos, up: pos < R.pos }); if (pos < R.pos) { P.passes++; P.boost = Math.min(1, P.boost + 0.06); } } R.pos = pos; }
+  if (cfg.mode === 'elim' && !P.done) {
+    R.elimT += dt;
+    if (R.elimT > cfg.elimEvery) {
+      R.elimT = 0; const alive = R.order.filter(c => !c.out), last = alive[alive.length - 1];
+      last.out = true; last.place = alive.length; E.push({ t: 'elim', c: last });
+      if (last === P) { P.done = true; P.finishT = R.time; E.push({ t: 'finish', place: alive.length }); R.state = 'done'; }
+      else if (alive.length === 2) { P.place = 1; P.done = true; P.finishT = R.time; E.push({ t: 'finish', place: 1 }); R.state = 'done'; }
+    }
+  }
+}
+function finishCar(R, c) {
+  c.done = true; c.place = ++R.finished; c.finishT = R.time;
+  if (c.isPlayer) { R.pos = c.place; if (c._ds > 60) { c.driftTotal += c._ds; c.driftBest = Math.max(c.driftBest, c._ds); c._ds = 0; } R.state = 'done'; R.events.push({ t: 'finish', place: c.place }); }
+}
+
+// 巻き戻し用スナップショット
+const SNAP_KEYS = ['x', 'y', 'z', 'psi', 'vx', 'vy', 'r', 'vyUp', 'air', 'idx', 'd', 'st', 'gear', 'rpm', 'boost', 'drift', 'beta', 'lap', 'prog', 'wheelA', 'lapT', 'maxLap', 'best', 'done', 'out', 'gone', 'place', 'driftScore', 'driftTotal'];
+function snapRace(R) { return { time: R.time, elimT: R.elimT, finished: R.finished, pos: R.pos, g: R.ghostRec.length, rec: R.ghostRec, cars: R.cars.map(c => { const o = SNAP_KEYS.map(k => c[k]); o.push(c.laps.length); return o; }) }; }
+function restoreRace(R, s) {
+  R.time = s.time; R.elimT = s.elimT; R.finished = s.finished; R.pos = s.pos; R.ghostRec = s.rec; R.ghostRec.length = s.g;
+  R.cars.forEach((c, i) => { SNAP_KEYS.forEach((k, j) => (c[k] = s.cars[i][j])); c.laps.length = s.cars[i][SNAP_KEYS.length]; c.hit = c.wall = 0; c._ds = 0; });
+}
