@@ -7,6 +7,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b50b0">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<!--PAGES-->
+<meta name="description" content="スマホで遊べる3Dレーシングゲーム。端末を傾けて、五つの道を走る。インストール不要。">
+<meta property="og:title" content="峠レコード"><meta property="og:type" content="website"><meta property="og:url" content="https://matsui1026.github.io/racing-game/">
+<meta property="og:description" content="スマホで遊べる3Dレーシングゲーム。端末を傾けて、五つの道を走る。インストール不要。">
+<meta property="og:image" content="https://matsui1026.github.io/racing-game/assets/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon-192.png"><link rel="apple-touch-icon" href="assets/icon-180.png"><meta name="apple-mobile-web-app-title" content="峠レコード"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!--/PAGES-->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/overpass@5.3.1/latin-900.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/m-plus-1p@5.3.1/800.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/m-plus-1p@5.3.1/500.css">
@@ -144,6 +151,23 @@ input[type=range]{width:100%;height:44px;accent-color:var(--yellow);touch-action
 @media(orientation:portrait) and (max-height:720px){#spd b{font-size:48px}#spd{bottom:calc(var(--sb) + 202px)}#drf{bottom:calc(var(--sb) + 268px)}#cnt i{width:46px;height:46px}}
 @media(max-width:350px){.trio button{font-size:13px}.next strong{font-size:20px}#pos b{font-size:52px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+
+/* 操作の選択、傾きの調整、共有 */
+#ctl,#card{background:rgba(5,14,32,.7);z-index:9}#ctl .box,#card .box{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90vw,380px);display:grid;gap:10px;padding:22px 20px;max-height:96%;overflow:auto;touch-action:pan-y}#ctl h2,#card h2{margin:0;text-align:center;font-size:23px;line-height:1.3}#ctl p,#card p{margin:0;font-size:14.5px;line-height:1.5}#ctl small{font-size:13px;line-height:1.45}
+#ctl .pick .sub:not(.cl){display:grid;grid-template-columns:44px 1fr;gap:4px 12px;align-items:center;text-align:left;padding:12px 14px}#ctl .pick .ico{width:44px;height:44px;stroke-width:1.9;color:var(--blue)}#ctl .pick b{display:block;font-size:18px;line-height:1.3}#ctl .pick .sub small{font-weight:500;color:#4d5560;display:block}#ctl .pick .cur{background:#fff3c4}#ctl .pick p{text-align:center}
+.tv{display:grid;justify-items:center;gap:12px;width:190px;margin:2px auto;container-type:inline-size}#tw{width:140px;height:140px}.tm,#tg{height:14px;border-radius:7px;background:rgba(6,20,48,.75);position:relative;width:100%;border:2px solid rgba(255,255,255,.8)}.tm i,#tg i{position:absolute;left:50%;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;background:#fff}.tm u,#tg u{position:absolute;left:50%;top:-3px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 2.5px var(--ink)}.tm u{max-width:16px}
+#ctl label{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;font-weight:800;font-size:15px}.tx{min-height:44px;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+#card img{width:100%;border-radius:8px;display:block;-webkit-touch-callout:default;pointer-events:auto}
+.ct{font-weight:800;font-size:15px;padding:0 13px 0 9px;margin-left:auto}.ct .ico{width:23px;height:23px}
+/* 傾き操作のHUD */
+#tg{display:none;position:absolute;left:50%;width:220px;margin-left:-110px;bottom:calc(var(--sb) + 156px)}.tilt #tg{display:block}#hud.pre #tg{visibility:hidden}.tilt #rail,.tilt #lr{display:none}.tilt #padL,.tilt #padR{width:50%;height:60%}
+.tilt #brk{right:auto;left:calc(var(--sl) + 4px);bottom:calc(var(--sb) + 14px)}.tilt #bst{right:calc(var(--sr) + 6px);bottom:calc(var(--sb) + 18px);width:104px;height:104px}.tilt #bst .in{font-size:15px}.tilt #gas{right:calc(var(--sr) + 14px);bottom:calc(var(--sb) + 10px)}.tilt.man #bst{right:calc(var(--sr) + 6px);bottom:calc(var(--sb) + 122px);width:88px;height:88px}
+.tilt.swap #brk{left:auto;right:calc(var(--sr) + 4px)}.tilt.swap #bst{right:auto;left:calc(var(--sl) + 6px)}.tilt.swap #gas{right:auto;left:calc(var(--sl) + 14px)}
+.nr{position:absolute;bottom:34%;width:15px;height:96px;opacity:0;transition:opacity .18s;background:linear-gradient(90deg,var(--yellow),rgba(255,196,0,0))}#nrl{left:0;border-radius:0 12px 12px 0}#nrr{right:0;transform:scaleX(-1)}.nr.k1{opacity:.55}.nr.k2{opacity:1;background:linear-gradient(90deg,var(--red),rgba(215,38,27,0))}
+/* リプレイ */
+.rtop{position:absolute;left:var(--sl);right:var(--sr);top:var(--st);display:flex;justify-content:space-between;align-items:center}.rtag{display:flex;gap:9px;align-items:center;font-weight:800;font-size:17px;background:rgba(12,24,48,.62);padding:6px 16px 6px 13px;border-radius:20px}.rtag i{width:11px;height:11px;border-radius:50%;background:var(--red)}
+.rbar{position:absolute;left:var(--sl);right:var(--sr);bottom:var(--sb);display:flex;gap:10px;align-items:center}.rbar input{flex:1;pointer-events:auto}.rbar .n{font-size:15px}
+@media(orientation:landscape){.tilt #tg{bottom:calc(var(--sb) - 2px);width:200px;margin-left:-100px}.tilt #spd{bottom:calc(var(--sb) + 22px)}.tilt #drf{bottom:calc(var(--sb) + 122px)}#ctl .tl{grid-template-columns:auto 1fr;width:min(92vw,640px);column-gap:22px}#ctl .tl>*{grid-column:2}#ctl .tl h2{grid-column:1/-1}#ctl .tl .tv{grid-column:1;grid-row:2/9;align-self:center}#ctl .tl:not(:has(.tv))>*{grid-column:1/-1}#ctl .pick{width:min(94vw,760px);grid-template-columns:repeat(3,1fr)}#ctl .pick h2,#ctl .pick p,#ctl .pick .cl{grid-column:1/-1}#ctl .pick .sub:not(.cl){grid-template-columns:1fr;justify-items:center;text-align:center;align-content:start}#card .box{width:min(92vw,680px);grid-template-columns:1.25fr 1fr;column-gap:18px}#card h2{grid-column:1/-1}#card img{grid-row:2/8;align-self:center}.rbar{max-width:640px;margin:0 auto}}
 
 </style>
 </head>
@@ -2057,7 +2081,7 @@ const SONGS = {
 // ───────── 進行データとセーブ ─────────
 const SAVE_KEY = 'touge-record-v1';
 const DEFAULT_SAVE = () => ({ cr: 3000, cur: 'hayate', cars: { hayate: { up: {}, color: '#e9ebee' } }, stars: {}, best: {}, daily: {}, seen: {}, races: 0, wins: 0, drift: 0,
-  opt: { diff: 'easy', ctl: 'slide', accel: true, line: true, q: 'auto', bgm: 0.55, sfx: 0.9, cam: 0, swap: false, sens: 1, vib: true, gear: false } });
+  opt: { diff: 'easy', ctl: 'slide', accel: true, line: true, q: 'auto', bgm: 0.55, sfx: 0.9, cam: 0, swap: false, sens: 1, vib: true, gear: false, tsens: 1, tinv: false, level: true } });
 const Store = {
   load() { let s = DEFAULT_SAVE(); try { const r = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (r) s = { ...s, ...r, opt: { ...s.opt, ...r.opt } }; } catch {} if (!s.cars[s.cur]) s.cur = Object.keys(s.cars)[0] || 'hayate'; return s; },
   save(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch {} },
@@ -2097,12 +2121,103 @@ function dailyEvent(d = new Date()) {
   return { id: 'daily', key: String(k), daily: true, track: t.id, rev: r() < 0.5, mode, laps: mode === 'elim' ? 9 : 2, n: mode === 'race' ? 7 : mode === 'elim' ? 5 : 0, every: 22, loan: car.id, tier: [car.id], up: 1, sk: 0.92, reward: 6000, lv: 3 };
 }
 const carOf = (s, id = s.cur) => carSpec(CARS.find(c => c.id === id), s.cars[id]?.up);
+const LOAN_UP = { engine: 1, tire: 1, brake: 1, boost: 1 }, loanSpec = e => carSpec(CARS.find(c => c.id === e.loan), e.loanUp || LOAN_UP);
+
+// ═════ 87-tilt.js ═════
+// ───────── 傾き操作 ─────────
+/* 端末の姿勢から「画面の右端がどれだけ下がったか」を求めてハンドル角にする。
+   重力方向の単位ベクトルだけを使うため、立てて持っても寝かせて持っても、縦でも横でも同じ式で成り立つ。 */
+class Tilt {
+  constructor() { this.on = false; this.has = false; this.b = 0; this.g = 0; this.raw = 0; this.f = 0; this.v = 0; this.zero = 0; this.plane = 0; this.flip = 0; this.pend = null; this.perm = null; this.h = e => this.read(e); }
+  // iOS は利用者の操作の中で許可を求める必要があるので、クリック処理から直接呼ぶこと
+  async prep() { // claude.ai 上で開いたときは、閲覧者の許可をページ側から求める
+    if (!window.claude?.use) return; try { const p = await window.claude.use('permissions'); if (p) { this.perm = p; this.ps = await p.state('motion'); } } catch {}
+  }
+  enable() {
+    if (this.on && this.has) return Promise.resolve('ok'); if (this.pend) return this.pend;
+    const D = window.DeviceOrientationEvent; if (!D || !window.isSecureContext) return Promise.resolve('none');
+    if (this.perm && this.ps !== 'granted') return (this.pend = Promise.resolve(this.ps === 'unavailable' ? 0 : this.perm.request(['motion'])).catch(() => 0).then(async () => { this.pend = null; try { this.ps = await this.perm.state('motion'); } catch {} if (this.ps !== 'granted') return this.ps === 'denied' ? 'denied' : 'none'; return this.enable(); }));
+    let ask; try { ask = D.requestPermission ? D.requestPermission() : Promise.resolve('granted'); } catch { ask = Promise.resolve('denied'); }
+    return (this.pend = ask.catch(() => 'denied').then(r => { // 返答の値はブラウザで差があるため、実際に値が届くかどうかで判断する
+     
+      if (!this.on) { this.on = true; addEventListener('deviceorientation', this.h); }
+      return new Promise(q => { const t = performance.now(), f = () => (this.has ? q('ok') : performance.now() - t > (r === 'denied' ? 350 : 1500) ? q(r === 'denied' ? 'denied' : 'none') : setTimeout(f, 40)); f(); });
+    }).then(r => { this.pend = null; if (r !== 'ok') this.off(); else { this.step(1); this.center(); } return r; }));
+  }
+  off() { if (this.on) removeEventListener('deviceorientation', this.h); this.on = this.has = false; this.f = this.v = this.raw = 0; }
+  read(e) { if (e.beta == null || e.gamma == null) return; this.b = e.beta * Math.PI / 180; this.g = e.gamma * Math.PI / 180; this.has = true; }
+  angle() { const a = typeof window.orientation === 'number' ? window.orientation : screen.orientation?.angle || 0; return a * Math.PI / 180 + this.flip; }
+  pose() { // 上向きの単位ベクトルを、いまの画面の右・上の成分に直す
+    const ux = -Math.cos(this.b) * Math.sin(this.g), uy = Math.sin(this.b), a = this.angle(), c = Math.cos(a), s = Math.sin(a);
+    return { r: ux * c - uy * s, u: ux * s + uy * c };
+  }
+  step(dt) { // ゆっくり動かすときは揺れを抑え、素早く動かすときは遅れをなくす
+    if (!this.has) return; const p = this.pose(); this.raw = Math.asin(clamp(-p.r, -1, 1)); this.plane = Math.hypot(p.r, p.u);
+    const d = (this.raw - this.f) / Math.max(dt, 0.004); this.v = lerp(this.v, d, 1 - Math.exp(-dt * 8)); this.f += (this.raw - this.f) * (1 - Math.exp(-6.283 * (3.2 + Math.abs(this.v) * 9) * dt));
+  }
+  center() { const p = this.pose(); if (p.u < -0.5) this.flip = this.flip ? 0 : Math.PI; if (p.u < -0.5) { this.raw = Math.asin(clamp(-this.pose().r, -1, 1)); this.f = this.raw; } this.zero = clamp(this.f, -0.75, 0.75); }
+  settle(dt) { if (this.has && Math.abs(this.f) < 0.75) this.zero = damp(this.zero, this.f, 3.5, dt); }
+  steer(o) {
+    if (!this.has) return 0; const full = 0.47 / o.tsens, dead = 0.018, x = (this.f - this.zero) * (o.tinv ? -1 : 1), m = clamp((Math.abs(x) - dead) / (full - dead), 0, 1);
+    return Math.sign(x) * Math.pow(m, 1.18);
+  }
+  roll() { return this.has ? clamp(this.f - this.zero, -0.6, 0.6) * smooth01((this.plane - 0.3) / 0.45) : 0; } // 画面の水平維持に使う角度
+}
+const smooth01 = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+
+// ═════ 88-share.js ═════
+// ───────── 挑戦状と結果カード ─────────
+const PLAY_URL = /github\.io$|^localhost$|^127\./.test(location.hostname) ? location.origin + location.pathname.replace(/index\.html$/, '') : 'https://matsui1026.github.io/racing-game/';
+/* 挑戦状:1周分の走りを、0.4秒ごとの「進んだ距離(20cm単位)」と「左右の位置(10cm単位)」の2バイトに詰めてURLに載せる。
+   [版, コース<<1|逆走, 車, 改造(2bit×4), 時間ms(3byte), 点数n, (距離, 位置)×n] */
+const Challenge = {
+  STEP: 0.4,
+  encode(T, tid, rev, g) {
+    const d = g.d, n = d.length / 4; if (n < 20) return null; const S = [], L = []; let idx = locateGlobal(T, d[1] / 20, d[2] / 20), a = 0, prev = null, lap = 0;
+    const cnt = Math.min(255, Math.ceil(g.t / this.STEP) + 1);
+    for (let j = 0; j < cnt; j++) {
+      const t = Math.min(j * this.STEP * 100, d[(n - 1) * 4]); while (a < n - 2 && d[(a + 1) * 4] <= t) a++;
+      const p = a * 4, q = p + 4, f = clamp((t - d[p]) / Math.max(1, d[q] - d[p]), 0, 1), x = lerp(d[p + 1], d[q + 1], f) / 20, z = lerp(d[p + 2], d[q + 2], f) / 20;
+      for (let k = 0; k < 6; k++) { const o = idx; idx = locate(T, x, z, idx); if (o === idx) break; }
+      let s = idx * T.ds + (x - T.x[idx]) * T.tx[idx] + (z - T.z[idx]) * T.tz[idx] + lap * T.len; if (prev != null && s < prev - T.len / 2) { s += T.len; lap++; } if (j === 0 && s > T.len / 2) { s -= T.len; lap = -1; }
+      prev = s; S.push(s); L.push((x - T.x[idx]) * T.nx[idx] + (z - T.z[idx]) * T.nz[idx]);
+    }
+    const ms = Math.round(g.t * 1000), up = PARTS.reduce((v, p, i) => v | ((g.up?.[p.id] || 0) & 3) << (i * 2), 0), B = [1, TRACKS.findIndex(t => t.id === tid) << 1 | (rev ? 1 : 0), CARS.findIndex(c => c.id === g.car), up, ms >> 16 & 255, ms >> 8 & 255, ms & 255, cnt];
+    let at = 0; for (let j = 0; j < cnt; j++) { const u = clamp(Math.round((S[j] - at) / 0.2), 0, 255); at += u * 0.2; B.push(u, clamp(Math.round(L[j] / 0.1), -127, 127) & 255); }
+    return btoa(String.fromCharCode(...B)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  },
+  parse(s) { // 外から来る値なので、範囲外なら捨てる
+    try {
+      if (!/^[\w-]{20,760}$/.test(s)) return null; const B = Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)); if (B[0] !== 1 || B.length !== 8 + B[7] * 2) return null;
+      const track = TRACKS[B[1] >> 1], car = CARS[B[2]], t = (B[4] << 16 | B[5] << 8 | B[6]) / 1000; if (!track || !car || t < 15 || t > 400 || B[7] < 20) return null; const up = {}; PARTS.forEach((p, i) => (up[p.id] = B[3] >> (i * 2) & 3));
+      return { track: track.id, rev: !!(B[1] & 1), car: car.id, up, t, B };
+    } catch { return null; }
+  },
+  ghost(T, c) { // 復元した走行を、通常のゴーストと同じ形にする
+    const n = c.B[7], S = [], L = []; let a = 0; for (let j = 0; j < n; j++) { a += c.B[8 + j * 2] * 0.2; S.push(a); L.push((c.B[9 + j * 2] << 24 >> 24) * 0.1); }
+    const cr = (A, i, f) => { const p = A[Math.max(0, i - 1)], q = A[i], r = A[Math.min(n - 1, i + 1)], s = A[Math.min(n - 1, i + 2)]; return q + 0.5 * f * (r - p + f * (2 * p - 5 * q + 4 * r - s + f * (3 * (q - r) + s - p))); };
+    const at = t => { const u = clamp(t / this.STEP, 0, n - 1.001), i = Math.floor(u), s = cr(S, i, u - i), l = cr(L, i, u - i), e = mod(s, T.len) / T.ds, k = Math.floor(e) % T.N, m = (k + 1) % T.N, f = e - Math.floor(e); return [lerp(T.x[k], T.x[m], f) + lerp(T.nx[k], T.nx[m], f) * l, lerp(T.z[k], T.z[m], f) + lerp(T.nz[k], T.nz[m], f) * l]; };
+    const d = [], end = Math.min(c.t, (n - 1) * this.STEP); for (let t = 0; t < end; t += 0.1) { const p = at(t), q = at(Math.min(end, t + 0.12)), o = at(Math.max(0, t - 0.12)); d.push(Math.round(t * 100), Math.round(p[0] * 20), Math.round(p[1] * 20), Math.round(Math.atan2(q[0] - o[0], q[1] - o[1]) * 500)); }
+    return { car: c.car, t: c.t, d };
+  },
+  event(c) { return { id: 'chal', free: true, chal: c, track: c.track, rev: c.rev, mode: 'time', laps: 3, n: 0, loan: c.car, loanUp: c.up, tier: [c.car], up: 1, sk: 0.9, reward: 0, lv: 2 }; },
+};
+/* 標識を模した 1200×630 の結果カード */
+function resultCard(r) {
+  const c = makeCanvas(1200, 630), g = c.getContext('2d'), e = r.ev, t = TRACKS.find(q => q.id === e.track), jp = '"M PLUS 1p","Hiragino Sans",sans-serif', nu = 'Overpass,"M PLUS 1p",sans-serif', rr = (x, y, w, h, k) => { g.beginPath(); g.roundRect(x, y, w, h, k); };
+  g.fillStyle = '#0b50b0'; g.fillRect(0, 0, 1200, 630); g.strokeStyle = '#fff'; g.lineWidth = 8; rr(26, 26, 1148, 578, 34); g.stroke();
+  const p = new Path2D(outline(e.track).d); g.save(); g.translate(905, 318); g.scale(3.5, 3.5); g.lineJoin = 'round'; g.strokeStyle = '#083c86'; g.lineWidth = 13; g.stroke(p); g.strokeStyle = '#fff'; g.lineWidth = 7.5; g.stroke(p); g.strokeStyle = '#ffc400'; g.lineWidth = 1; g.setLineDash([4, 4]); g.stroke(p); g.restore();
+  g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; g.font = `800 60px ${jp}`; g.fillText(t.name, 78, 134); g.font = `700 32px ${jp}`; g.fillText(`${e.chal ? '挑戦状' : MODE_NAME[e.mode]}${e.rev ? '、逆走' : ''}`, 80, 186);
+  const big = e.mode === 'time' ? fmtTime(r.P.best) : e.mode === 'drift' ? fmtNum(r.P.driftTotal) : String(r.place), unit = e.mode === 'time' ? '' : e.mode === 'drift' ? '点' : '位'; g.font = `900 ${e.mode === 'time' ? 142 : e.mode === 'drift' ? 150 : 220}px ${nu}`; g.fillText(big, 74, 392); const w = g.measureText(big).width; g.font = `800 64px ${jp}`; g.fillText(unit, 90 + w, 386);
+  if (!(e.free && e.mode === 'race')) for (let i = 0; i < 3; i++) { g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? 15 : 35; g.lineTo(114 + i * 82 + Math.cos(a) * q, 456 + Math.sin(a) * q); } g.closePath(); g.fillStyle = i < r.stars ? '#ffc400' : '#083c86'; g.fill(); }
+  g.fillStyle = '#fff'; rr(76, 512, 560, 62, 10); g.fill(); g.fillStyle = '#15181c'; g.font = `800 30px ${jp}`; g.fillText(`${r.P.spec.name || ''}  峠レコード`, 98, 554); return c;
+}
 
 // ═════ 90-game.js ═════
 // ───────── 入力 ─────────
 class Input {
   constructor(el) {
-    this.k = {}; this.steerT = 0; this.brkT = false; this.bstT = false; this.gasT = false; this.btn = { l: false, r: false }; this.kb = 0; this.used = {}; this.pressed = new Set(); this.on = {};
+    this.k = {}; this.steerT = 0; this.brkT = false; this.bstT = false; this.gasT = false; this.btn = { l: false, r: false }; this.kb = 0; this.used = {}; this.pressed = new Set(); this.on = {}; this.tilt = new Tilt();
     addEventListener('keydown', e => { if (e.repeat) return; this.k[e.code] = true; this.on.key?.(e); if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && game?.racing) e.preventDefault(); });
     addEventListener('keyup', e => (this.k[e.code] = false)); addEventListener('blur', () => { this.k = {}; });
     this.el = el; this.ptr = new Map();
@@ -2110,7 +2225,7 @@ class Input {
   read(dt, opt, out, V) {
     const K = this.k, r = (K.ArrowRight || K.KeyD || this.btn.r ? 1 : 0) - (K.ArrowLeft || K.KeyA || this.btn.l ? 1 : 0);
     this.kb = r ? clamp(this.kb + r * dt * (r * this.kb < 0 ? 9 : 4.2 - Math.min(1.6, V * 0.022)), -1, 1) : damp(this.kb, 0, 12, dt); if (Math.abs(this.kb) < 0.01) this.kb = 0;
-    let st = this.kb + this.steerT, gas = K.ArrowUp || K.KeyW || this.gasT ? 1 : 0, brk = K.ArrowDown || K.KeyS || this.brkT ? 1 : 0, bst = K.ShiftLeft || K.ShiftRight || K.KeyX || this.bstT, hand = !!K.Space;
+    let st = this.kb + this.steerT + (opt.ctl === 'tilt' ? this.tilt.steer(opt) : 0), gas = K.ArrowUp || K.KeyW || this.gasT ? 1 : 0, brk = K.ArrowDown || K.KeyS || this.brkT ? 1 : 0, bst = K.ShiftLeft || K.ShiftRight || K.KeyX || this.bstT, hand = !!K.Space;
     const gp = navigator.getGamepads?.()?.[0]; if (gp?.connected) { const x = gp.axes[0] || 0; if (Math.abs(x) > 0.08) st += Math.sign(x) * Math.pow((Math.abs(x) - 0.08) / 0.92, 1.4); gas = Math.max(gas, gp.buttons[7]?.value || 0, gp.buttons[0]?.pressed ? 1 : 0); brk = Math.max(brk, gp.buttons[6]?.value || 0); bst = bst || gp.buttons[2]?.pressed || gp.buttons[5]?.pressed; hand = hand || gp.buttons[1]?.pressed; }
     out.steer = clamp(st, -1, 1); out.brk = brk; out.thr = opt.accel ? (brk > 0.3 && !hand ? 0 : 1) : gas; out.boost = !!bst; out.hand = hand; return out;
   }
@@ -2182,25 +2297,25 @@ class Game {
 
   // ── レース準備
   async startEvent(ev, prog) {
-    await this.loadTrack(ev.track, ev.rev, prog); const s = this.save, T = this.T, d = DIFFS[s.opt.diff], spec = ev.loan ? carSpec(CARS.find(c => c.id === ev.loan), { engine: 1, tire: 1, brake: 1, boost: 1 }) : carOf(s), rng = makeRng((ev.lv + 1) * 97 + s.races), names = RIVALS.slice().sort(() => rng() - 0.5), rivals = [];
+    await this.loadTrack(ev.track, ev.rev, prog); const s = this.save, T = this.T, d = DIFFS[s.opt.diff], spec = ev.loan ? loanSpec(ev) : carOf(s), rng = makeRng((ev.lv + 1) * 97 + s.races), names = RIVALS.slice().sort(() => rng() - 0.5), rivals = [];
     for (let k = 0; k < (ev.n || 0); k++) { const id = ev.tier[k % ev.tier.length], u = ev.up, sp = carSpec(CARS.find(c => c.id === id), { engine: u, tire: u, brake: u, boost: u }); rivals.push({ spec: sp, skill: ev.boss ? ev.sk + d.skill : ev.sk + d.skill + (0.022 - 0.044 * k / Math.max(1, ev.n - 1)), name: ev.boss ? ev.boss.name : names[k], boss: !!ev.boss, color: ev.boss ? ev.boss.color : PAINTS[(k * 5 + ev.lv * 3 + 2) % PAINTS.length] }); }
     if (ev.free && ev.mode === 'race') for (const r of rivals) { r.spec = { ...r.spec, ...pickPerf(spec, 0.97 + rng() * 0.05), id: r.spec.id, drive: r.spec.drive }; }
     this.ev = ev; const R = (this.R = makeRace({ T, mode: ev.mode, laps: ev.laps, playerSpec: spec, rivals, assist: { steer: d.steer, brake: d.brake }, gridPos: ev.boss ? 1 : ev.mode === 'elim' ? 3 : ev.n, catchup: ev.mode === 'time' ? 0 : d.catchup, elimEvery: ev.every, seed: s.races + 3 }));
-    this.targets = ev.mode === 'time' ? timeTargets(T, spec) : ev.mode === 'drift' ? driftTargets(T) : null; R.player.maxGear = 6; R.player.spec.id = spec.id;
+    this.targets = ev.chal ? [ev.chal.t, ev.chal.t * 1.03, ev.chal.t * 1.1] : ev.mode === 'time' ? timeTargets(T, spec) : ev.mode === 'drift' ? driftTargets(T) : null; R.player.maxGear = 6; R.player.spec.id = spec.id;
     this.clearCars(); for (const c of R.cars) { const v = new CarVisual(c.spec.id, c === R.player ? (ev.loan ? CARS.find(q => q.id === ev.loan).color : s.cars[s.cur].color) : c.color, c === R.player ? this.Q : { ...this.Q, clear: false }); v.c = c; this.scene.add(v.root); this.cars.push(v); c.vis = v; }
-    this.gk = ev.track + (ev.rev ? '_r' : ''); this.ghost = ev.mode === 'time' ? Store.ghost(this.gk) : null; if (this.ghost && CARS.some(c => c.id === this.ghost.car)) { const v = (this.ghostV = new CarVisual(this.ghost.car, '#8fd0ff', { ...QUAL.low, shadow: 1, clear: false })); v.root.traverse(m => { if (m.isMesh) { m.castShadow = false; m.material = v.gm = v.gm || new THREE.MeshBasicMaterial({ color: '#7cc8ff', transparent: true, opacity: 0.26, depthWrite: false }); } }); v.root.visible = false; this.scene.add(v.root); }
+    this.gk = ev.track + (ev.rev ? '_r' : ''); this.bestLap = null; this.recReset(); this.ghost = ev.chal ? Challenge.ghost(T, ev.chal) : ev.mode === 'time' ? Store.ghost(this.gk) : null; if (this.ghost && CARS.some(c => c.id === this.ghost.car)) { const v = (this.ghostV = new CarVisual(this.ghost.car, '#8fd0ff', { ...QUAL.low, shadow: 1, clear: false })); v.root.traverse(m => { if (m.isMesh) { m.castShadow = false; m.material = v.gm = v.gm || new THREE.MeshBasicMaterial({ color: '#7cc8ff', transparent: true, opacity: 0.26, depthWrite: false }); } }); v.root.visible = false; this.scene.add(v.root); }
     this.skids.clear(); this.smoke.clear(); this.spark.clear(); this.hist = []; this.histT = 0; this.rewinds = ev.mode === 'time' ? 0 : s.opt.diff === 'pro' ? 1 : 3; this.acc = 0; this.ts = 1; this.state = 'intro'; this.introT = 0; this.cdT = 0; this.cd = 4; this.paused = false; this.input.reset(); this.rocket = null; this.shot = 'race'; this.finT = 0; this.driveT = 0; prog?.(0.95, '最終確認'); await this.warm();
     this.audio.setTrack(ev.track); this.audio.duck(0.55); this.audio.startEngine(spec.id); ui.raceStart(ev, R);
   }
   beginCountdown() { if (this.state !== 'intro') return; this.state = 'grid'; this.cdT = 0; this.cd = 4; this.snapCam = true; ui.introEnd(); }
   doRewind() {
-    if (this.state !== 'run' || this.rewinds <= 0 || this.hist.length < 12 || this.R.player.done) { this.audio.play('no'); return; } this.rewinds--; this.state = 'rewind'; this.rwN = Math.min(this.hist.length - 1, 38); this.rwT = 0; this.audio.play('rewind'); ui.rewinding(true);
+    if (this.state !== 'run' || this.rewinds <= 0 || this.hist.length < 12 || this.R.player.done) { this.audio.play('no'); return; } this.rewinds--; this.state = 'rewind'; this.rwN = Math.min(this.hist.length - 1, 38); this.recCut(this.R.time - this.hist[this.hist.length - 1 - this.rwN].time); this.rwT = 0; this.audio.play('rewind'); ui.rewinding(true);
   }
   endRace() { this.audio.stopEngine(); this.audio.duck(1); this.state = 'menu'; this.R = null; this.clearCars(); }
 
   frame(now) {
     const raw = Math.min(100, now - this.last); this.last = now; const dt = Math.min(0.05, raw / 1000); if (!this.world || this.busy) return; if (!document.hidden) this.adapt(raw);
-    if (!this.paused) { this.time += dt; if (this.R) this.tickRace(dt); else if (this.show) { this.showT += dt; this.cars[0]?.sync(this.show, this.T, dt); this.menuCam(dt); } { const f = this.R ? this.R.player : this.show; this.world.update(dt, this.time, this.cam.position, f?.idx, this.shot === 'race' || !f ? 1 : Math.cos(wrapPi(Math.atan2(this.cl.x - this.cam.position.x, this.cl.z - this.cam.position.z) - this.T.psi[f.idx]))); } this.smoke.update(dt); this.spark.update(dt); }
+    if (!this.paused) { this.time += dt; this.input.tilt.step(dt); if (this.state === 'replay') this.tickReplay(dt); else if (this.R) this.tickRace(dt); else if (this.show) { this.showT += dt; this.cars[0]?.sync(this.show, this.T, dt); this.menuCam(dt); } { const f = this.R ? this.R.player : this.show; this.world.update(dt, this.time, this.cam.position, f?.idx, this.shot === 'race' || !f ? 1 : Math.cos(wrapPi(Math.atan2(this.cl.x - this.cam.position.x, this.cl.z - this.cam.position.z) - this.T.psi[f.idx]))); } this.smoke.update(dt); this.spark.update(dt); }
     this.lightsUpdate(); if (this.wx) { const v = this.R?.player, f = v ? v.vx : 0; this.rv = this.rv || new V3(); if (v) this.rv.set(Math.sin(v.psi) * f, 0, Math.cos(v.psi) * f); else this.rv.set(0, 0, 0); this.wx.mesh.visible = !(v && this.T.tunnel[v.idx]); this.wx.set(this.time, this.cam.position, this.rv); }
     this.r.info.reset(); if (this.post && this.post.main) this.post.render(this.scene, this.cam, this.th, this.R && this.state === 'run' ? clamp((this.R.player.vx - 34) / 60, 0, 0.7) * 0.05 + (this.R.player.boosting ? 0.07 : 0) : 0); else { this.r.setRenderTarget(null); this.r.render(this.scene, this.cam); }
     if (this.cube) this.cubeStep(); else carLight.uCubeI.value = damp(carLight.uCubeI.value, 0, 3, dt);
@@ -2223,7 +2338,7 @@ class Game {
     const R = this.R, P = R.player, T = this.T;
     if (this.state === 'intro') { this.introT += dt; if (this.introT > 4.6) this.beginCountdown(); }
     if (this.state === 'grid') {
-      this.cdT += dt; const n = 4 - Math.floor(this.cdT / 0.85 + 0.35); this.input.read(dt, this.save.opt, this.inp, 0); P.rpm = damp(P.rpm, 3200 + 2600 * (0.5 + 0.5 * Math.sin(this.time * 9)), 8, dt); P.thr = 0.6; if (this.inp.boost && !this.pb) this.rocket = this.cdT; this.pb = this.inp.boost;
+      this.cdT += dt; const n = 4 - Math.floor(this.cdT / 0.85 + 0.35); this.input.read(dt, this.save.opt, this.inp, 0); if (this.save.opt.ctl === 'tilt') this.input.tilt.settle(dt); P.rpm = damp(P.rpm, 3200 + 2600 * (0.5 + 0.5 * Math.sin(this.time * 9)), 8, dt); P.thr = 0.6; if (this.inp.boost && !this.pb) this.rocket = this.cdT; this.pb = this.inp.boost;
       if (n < this.cd && n > 0) { this.cd = n; ui.count(n); this.audio.play('count'); } if (n <= 0) { this.state = 'run'; R.state = 'run'; this.goT = this.time; ui.count(0); this.audio.play('go'); this.audio.duck(1); this.vib(40); if (this.rocket != null && this.cdT - this.rocket < 0.32) this.rocketStart(); }
     }
     if (this.state === 'rewind') {
@@ -2231,7 +2346,7 @@ class Game {
     }
     if (this.state === 'run' || this.state === 'fin') {
       this.ts = damp(this.ts, this.state === 'fin' && this.finT < 1.1 ? 0.35 : 1, 3, dt); this.input.read(dt, this.save.opt, this.inp, P.vx); if (this.state === 'run' && this.inp.boost && !this.pb && this.time - this.goT < 0.28 && !this.rkt) this.rocketStart(); if (this.inp.boost && !this.pb && P.boost > 0.02 && this.state === 'run') { this.audio.play('boost'); this.vib(25); } this.pb = this.inp.boost;
-      this.acc += dt * this.ts; let n = 0; while (this.acc >= DT && n++ < 14) { this.acc -= DT; stepRace(R, this.inp, DT); this.driveT += DT; }
+      this.acc += dt * this.ts; let n = 0; while (this.acc >= DT && n++ < 14) { this.acc -= DT; stepRace(R, this.inp, DT); this.recStep(R); this.driveT += DT; }
       if (this.state === 'run') { this.histT += dt * this.ts; if (this.histT > 0.1) { this.histT = 0; this.hist.push(snapRace(R)); if (this.hist.length > 90) this.hist.shift(); } if (this.ev.mode === 'time') { this.gT = (this.gT || 0) + dt * this.ts; if (this.gT > 0.1) { this.gT = 0; R.ghostRec.push(Math.round(P.lapT * 100), Math.round(P.x * 20), Math.round(P.z * 20), Math.round(P.psi * 500)); } } }
       this.events(R);
       if (this.state === 'fin') { this.finT += dt; if (this.finT > 2.9 && !this.shown) { this.shown = true; ui.results(this.finish()); } }
@@ -2239,13 +2354,13 @@ class Game {
     const lead = this.state === 'run' || this.state === 'fin' ? this.acc : 0; this.sv = []; if (lead) for (const c of R.cars) { this.sv.push([c, c.x, c.y, c.z, c.psi]); const fs = Math.sin(c.psi), fc = Math.cos(c.psi), dx = (fs * c.vx - fc * c.vy) * lead, dz = (fc * c.vx + fs * c.vy) * lead; if (!c.air) c.y += (dx * T.tx[c.idx] + dz * T.tz[c.idx]) * T.grade[c.idx]; c.x += dx; c.z += dz; c.psi -= (c.r || 0) * lead; } // 物理の刻みの端数を補い、車もカメラも同じ時刻で描く
     for (const v of this.cars) { const c = v.c; if (c.gone) { v.root.visible = false; continue; } v.root.visible = true; v.sync(c, T, dt); this.carFx(c, dt); }
     this.ghostUpdate(P, dt); if (this.save.opt.line && !P.done && this.state !== 'intro') { this.lineA.mesh.visible = true; this.lineA.update(P, T, P.prof); } else this.lineA.mesh.visible = false;
-    this.raceCam(dt); let nr = null, nd = 40; for (const c of R.cars) if (c !== P && !c.gone) { const dx = c.x - P.x, dz = c.z - P.z, d = Math.hypot(dx, dz); if (d < nd) { nd = d; nr = { dist: d, rpm: c.rpm, rel: (P.vx - c.vx) * (c.prog > P.prog ? 1 : -1) * 3, side: -(dx * Math.cos(P.psi) - dz * Math.sin(P.psi)) }; } } this.audio.update(P, T, nr);
+    this.raceCam(dt); if (this.save.opt.ctl === 'tilt' && this.save.opt.level && this.state !== 'intro' && this.state !== 'fin') { this.cam.rotation.z -= this.input.tilt.roll() * 0.8; this.cam.updateMatrixWorld(); } let nr = null, nd = 40; for (const c of R.cars) if (c !== P && !c.gone) { const dx = c.x - P.x, dz = c.z - P.z, d = Math.hypot(dx, dz); if (d < nd) { nd = d; nr = { dist: d, rpm: c.rpm, rel: (P.vx - c.vx) * (c.prog > P.prog ? 1 : -1) * 3, side: -(dx * Math.cos(P.psi) - dz * Math.sin(P.psi)) }; } } this.audio.update(P, T, nr);
   }
   rocketStart() { this.rkt = true; const P = this.R.player; P.vx += 6; P.boost = Math.min(1, P.boost + 0.15); ui.msg('ロケットスタート', 'good'); this.audio.play('boost'); this.shake = 0.35; setTimeout(() => (this.rkt = false), 1500); }
   vib(ms) { if (this.save.opt.vib) try { navigator.vibrate?.(ms); } catch {} }
   events(R) {
     const A = this.audio, P = R.player; for (const e of R.events.splice(0)) {
-      if (e.t === 'lap') { const k = this.gk, s = this.save, rec = s.best[k] == null || e.v < s.best[k]; ui.lap(e, rec); A.play('lap'); if (this.ev.mode === 'time' && !this.ev.loan) { if (rec) { s.best[k] = e.v; if (e.rec.length > 40) { this.ghost = { car: P.spec.id, t: e.v, d: e.rec.slice() }; Store.ghost(k, this.ghost); } Store.save(s); this.newRec = true; } } }
+      if (e.t === 'lap') { const k = this.gk, s = this.save, rec = s.best[k] == null || e.v < s.best[k]; if (this.ev.mode === 'time' && e.rec.length > 80 && (!this.bestLap || e.v < this.bestLap.t)) this.bestLap = { car: P.spec.id, up: this.ev.loan ? this.ev.loanUp || LOAN_UP : { ...s.cars[s.cur].up }, t: e.v, d: e.rec.slice() }; ui.lap(e, this.ev.chal ? e.v < this.ev.chal.t : rec); A.play('lap'); if (this.ev.mode === 'time' && !this.ev.loan) { if (rec) { s.best[k] = e.v; if (e.rec.length > 40) { this.ghost = { car: P.spec.id, up: { ...s.cars[s.cur].up }, t: e.v, d: e.rec.slice() }; Store.ghost(k, this.ghost); } Store.save(s); this.newRec = true; } } }
       else if (e.t === 'pos') { ui.pos(e); A.play(e.up ? 'up' : 'down'); } else if (e.t === 'bump') { A.play('hit', clamp(e.v / 9, 0.25, 1)); this.shake = Math.max(this.shake, clamp(e.v / 14, 0.1, 0.6)); this.vib(30); }
       else if (e.t === 'reset') { ui.msg('コースに復帰'); this.snapCam = true; this.skids.last.clear(); } else if (e.t === 'drift') { ui.drift(e.v); A.play('drift'); } else if (e.t === 'elim') { ui.msg(e.c === P ? '脱落' : `${e.c.name} 脱落`, e.c === P ? 'bad' : ''); A.play('down'); }
       else if (e.t === 'finish') { this.state = 'fin'; this.finT = 0; this.shown = false; this.finPlace = e.place; const good = this.ev.mode === 'time' || this.ev.mode === 'drift' || e.place <= (this.ev.boss ? 1 : 3); ui.finish(e.place, good); A.play(good ? 'win' : 'lose'); A.duck(0.5); this.vib(120); }
@@ -2282,7 +2397,7 @@ class Game {
   // ── カメラ
   apply(dt, fov, shiftX = 0, shiftY = 0) { const c = this.cam; this.fov = fov; c.fov = fov; if (shiftX || shiftY) c.setViewOffset(this.w, this.h, shiftX * this.w, shiftY * this.h, this.w, this.h); else c.clearViewOffset(); c.position.copy(this.cp); c.lookAt(this.cl); if (this.shake > 0.002) { const s = this.shake; c.position.x += (Math.random() - 0.5) * s * 0.3; c.position.y += (Math.random() - 0.5) * s * 0.3; c.rotation.z += (Math.random() - 0.5) * s * 0.03; this.shake = damp(this.shake, 0, 7, dt); } c.updateProjectionMatrix(); c.updateMatrixWorld(); }
   menuCam(dt) {
-    const c = this.show, g = this.shot === 'garage', t = this.showT, a0 = g ? 0.62 + Math.sin(t * 0.22) * 0.75 + (this.spin || 0) : 2.55 + Math.sin(t * 0.11) * 0.42 + (this.spin || 0), a = c.psi + a0, d = this.port ? clamp((g ? 4.500 : 4.7) / (0.976 * this.w / this.h), 6.500, 12) : g ? 7.4 : 6.6, h = g ? 1.35 : 1.15 + 0.25 * Math.sin(t * 0.16), k = this.ct ? 1 - Math.exp(-3.2 * dt) : 1; this.ct = 1; const p = new V3(c.x + Math.sin(a) * d, c.y + h, c.z + Math.cos(a) * d), l = new V3(c.x, c.y + 0.62, c.z);
+    const c = this.show, g = this.shot === 'garage', t = this.showT, a0 = g ? 0.62 + Math.sin(t * 0.22) * 0.75 + (this.spin || 0) : 2.55 + Math.sin(t * 0.11) * 0.42 + (this.spin || 0), a = c.psi + a0, d = this.port ? clamp((g ? 5.3 : 4.7) / (0.976 * this.w / this.h), 6.500, 13) : g ? 7.4 : 6.6, h = g ? 1.35 : 1.15 + 0.25 * Math.sin(t * 0.16), k = this.ct ? 1 - Math.exp(-3.2 * dt) : 1; this.ct = 1; const p = new V3(c.x + Math.sin(a) * d, c.y + h, c.z + Math.cos(a) * d), l = new V3(c.x, c.y + 0.62, c.z);
     this.cp.lerp(p, this.snapCam ? 1 : k); this.cl.lerp(l, this.snapCam ? 1 : k); this.snapCam = false; const sx = this.port ? 0 : g ? 0.235 : -0.18, sy = this.port ? (g ? 0.2 : 0.05) : 0.02; this.sx = damp(this.sx ?? sx, sx, 5, dt); this.sy = damp(this.sy ?? sy, sy, 5, dt); this.apply(dt, this.port ? 52 : 37, this.sx, this.sy); if (this.spin) this.spin = damp(this.spin, 0, this.dragging ? 0 : 0.6, dt);
   }
   raceCam(dt) {
@@ -2300,11 +2415,51 @@ class Game {
 }
 const pickPerf = (s, k) => ({ power: s.power * k, grip: s.grip * (1 + (k - 1) * 0.5), vmax: s.vmax * k, brake: s.brake, mass: s.mass, df: s.df, boost: 1 });
 
+// ═════ 92-replay.js ═════
+// ───────── リプレイ(中継カメラ) ─────────
+const RK = ['x', 'y', 'z', 'psi', 'vx', 'vy', 'r', 'st', 'roll', 'pitch', 'beta', 'rpm', 'slip', 'wheelA', 'brk', 'thr', 'wall', 'wallSide', 'gear', 'drift', 'boosting', 'air', 'off', 'gone', 'idx', 'hit', 'ay'], RN = 14, RHZ = 15; // 先頭から RN 個は補間、残りは直前の値
+const RBOOL = new Set(['drift', 'boosting', 'air', 'off', 'gone']);
+Object.assign(Game.prototype, {
+  recReset() { this.rec = []; this.recN = 0; },
+  recStep(R) { // 物理の刻みに合わせて記録する
+    if (++this.recN % Math.round(120 / RHZ) || !this.rec || this.rec.length > RHZ * 420) return; const a = new Float32Array(R.cars.length * RK.length); let k = 0; for (const c of R.cars) for (const f of RK) a[k++] = +c[f] || 0; this.rec.push(a);
+  },
+  recCut(sec) { if (this.rec) this.rec.length = Math.max(0, this.rec.length - Math.round(sec * RHZ)); },
+  replayStart() {
+    if (!this.R || !this.rec || this.rec.length < 20 || this.state !== 'fin') return false; this.rs = { keep: this.R.cars.map(c => RK.map(f => c[f])), t: 0, end: (this.rec.length - 2) / RHZ, cam: -1, ct: 0, spd: 1, hold: false };
+    this.state = 'replay'; this.skids.clear(); this.smoke.clear(); this.spark.clear(); this.lineA.mesh.visible = false; if (this.ghostV) this.ghostV.root.visible = false; this.shake = 0; this.audio.duck(0.55); this.replayCut(); return true;
+  },
+  replayStop() { const R = this.R; if (this.state !== 'replay') return; R.cars.forEach((c, i) => RK.forEach((f, j) => (c[f] = this.rs.keep[i][j]))); this.rs = null; this.state = 'fin'; this.skids.last.clear(); this.finT = 3; },
+  replayCut(k) { const s = this.rs; s.cam = k ?? (s.cam + 1) % 5; s.ct = 0; s.pos = null; this.skids.last.clear(); },
+  tickReplay(dt) {
+    const s = this.rs, R = this.R, T = this.T, P = R.player, D = dt * s.spd * (s.hold ? 0 : 1); s.t += D; if (s.t >= s.end) { ui.replayEnd(); return; }
+    const u = s.t * RHZ, i = Math.floor(u), f = u - i, A = this.rec[i], B = this.rec[i + 1], n = RK.length;
+    R.cars.forEach((c, k) => {
+      const o = k * n, far = Math.hypot(B[o] - A[o], B[o + 2] - A[o + 2]) > 14; for (let j = 0; j < n; j++) { const a = A[o + j], b = B[o + j]; c[RK[j]] = j >= RN ? (RBOOL.has(RK[j]) ? !!a : a) : far ? a : j === 3 ? a + wrapPi(b - a) * f : lerp(a, b, f); }
+      c.idx = locate(T, c.x, c.z, c.idx | 0);
+    });
+    for (const v of this.cars) { const c = v.c; v.root.visible = !c.gone; if (c.gone) continue; v.sync(c, T, dt); if (D) this.carFx(c, D); } this.replayCam(dt, P); this.audio.update(P, T, null);
+  },
+  replayCam(dt, P) { // 路肩の望遠 → 低い追走 → 路肩 → 前方からの引き → 上空、の順に切り替える
+    const s = this.rs, T = this.T, port = this.port, fs = Math.sin(P.psi), fc = Math.cos(P.psi), side = (this.cutN = (this.cutN || 0)) % 2 ? 1 : -1, V = Math.max(6, P.vx); s.ct += dt * s.spd; let fov = 40, m = s.cam;
+    if (m === 0 || m === 2) {
+      if (!s.pos) { this.cutN++; const lead = clamp(V * 2.1, 26, 95), i = mod(P.idx + Math.round(lead / T.ds), T.N), k = T.k[i], sd = Math.abs(k) > 0.004 ? (k > 0 ? -1 : 1) : side, w = (sd > 0 ? T.wallR[i] : T.wallL[i]) - 0.7, h = T.tunnel[i] ? 1.6 : m === 0 ? 0.9 : 3.1; s.pos = new V3(T.x[i] + T.nx[i] * w * sd, surfaceY(T, i, T.x[i] + T.nx[i] * w * sd, T.z[i] + T.nz[i] * w * sd) + h, T.z[i] + T.nz[i] * w * sd); s.pi = i; }
+      this.cp.copy(s.pos); this.cl.set(P.x + fs * 0.6, P.y + 0.7, P.z + fc * 0.6); const d = this.cp.distanceTo(this.cl); fov = clamp(2 * Math.atan((port ? 5.2 : 3.4) / Math.max(4, d)) * 57.3, 7, port ? 70 : 52); const past = mod(P.idx - s.pi + T.N / 2, T.N) - T.N / 2; if (past * T.ds > 42 || s.ct > 9) return this.replayNext(dt, P);
+    } else if (m === 1) { const a = P.psi + Math.PI + side * (0.5 - s.ct * 0.09), d = port ? 6.4 : 5.2; this.cp.set(P.x + Math.sin(a) * d, P.y + 0.75 + s.ct * 0.07, P.z + Math.cos(a) * d); this.cl.set(P.x + fs * 0.3, P.y + 0.75, P.z + fc * 0.3); fov = port ? 66 : 46; if (s.ct > 6.5) return this.replayNext(dt, P); }
+    else if (m === 3) { const a = P.psi + side * 0.42, d = 7.5 + s.ct * 0.5; this.cp.set(P.x + Math.sin(a) * d, P.y + 1.0, P.z + Math.cos(a) * d); this.cl.set(P.x, P.y + 0.65, P.z); fov = port ? 60 : 42; if (s.ct > 5.5) return this.replayNext(dt, P); }
+    else { const i = P.idx; if (T.tunnel[i]) return this.replayNext(dt, P); const a = P.psi + Math.PI + s.ct * 0.16 * side; this.cp.set(P.x + Math.sin(a) * 15, P.y + 10.5, P.z + Math.cos(a) * 15); this.cl.set(P.x + fs * 5, P.y, P.z + fc * 5); fov = port ? 62 : 44; if (s.ct > 6) return this.replayNext(dt, P); }
+    { const i = locate(T, this.cp.x, this.cp.z, P.idx), dd = (this.cp.x - T.x[i]) * T.nx[i] + (this.cp.z - T.z[i]) * T.nz[i], w = dd > 0 ? T.wallR[i] - 0.45 : T.wallL[i] - 0.45; if (m !== 4 && !s.pos && Math.abs(dd) > w) { const o = (Math.abs(dd) - w) * Math.sign(dd); this.cp.x -= T.nx[i] * o; this.cp.z -= T.nz[i] * o; } if (m !== 4 && !s.pos) this.cp.y = Math.max(this.cp.y, surfaceY(T, i, this.cp.x, this.cp.z) + 0.5); }
+    { let y = 0; for (const c of this.R.cars) if (c !== P && !c.gone) { const d = Math.hypot(c.x - this.cp.x, c.z - this.cp.z); if (d < 5) y = Math.max(y, c.y + 1.75 * clamp((5 - d) / 2, 0, 1) - this.cp.y); } this.cp.y += y; } // 他車の車内に入り込まないよう、近い車の上へ逃がす
+    this.apply(dt, fov, 0, port ? 0.02 : 0);
+  },
+  replayNext(dt, P) { this.cutN = (this.cutN || 0) + 1; this.replayCut(); if (!this._rn) { this._rn = true; this.replayCam(dt, P); this._rn = false; } },
+});
+
 // ═════ 95-ui.js ═════
 // ───────── 画面とHUD ─────────
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const ICON = { back: 'M15 4 7 12l8 8', gear: 'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1', garage: 'M3 21V9l9-6 9 6v12M7 21v-8h10v8M7 17h10', map: 'M6 22V3M6 4h13l-3 4.500 3 4.500H6', day: 'M4 6h16v14H4zM4 10.5h16M8 3v4M16 3v4M9 15l2 2 4-4', clock: 'M12 7v6l4 2M12 3a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19ZM9 1h6', pause: 'M8 5v14M16 5v14', rew: 'M12 6v12L4 12zM20 6v12l-8-6z', full: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', cam: 'M3 8h4l2-3h6l2 3h4v11H3zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z', up: 'M12 20V5M5 11l7-7 7 7', list: 'M4 6h16M4 12h16M4 18h10' };
+const ICON = { back: 'M15 4 7 12l8 8', gear: 'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1', garage: 'M3 21V9l9-6 9 6v12M7 21v-8h10v8M7 17h10', map: 'M6 22V3M6 4h13l-3 4.500 3 4.500H6', day: 'M4 6h16v14H4zM4 10.5h16M8 3v4M16 3v4M9 15l2 2 4-4', clock: 'M12 7v6l4 2M12 3a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19ZM9 1h6', pause: 'M8 5v14M16 5v14', rew: 'M12 6v12L4 12zM20 6v12l-8-6z', full: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', cam: 'M3 8h4l2-3h6l2 3h4v11H3zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z', up: 'M12 20V5M5 11l7-7 7 7', list: 'M4 6h16M4 12h16M4 18h10', play: 'M7 4v16l13-8z', share: 'M12 15V3M7 8l5-5 5 5M5 12v9h14v-9', tilt: 'M4 8.500 17.500 4.500 20 15.500 6.500 19.500zM2 14c.5 4 2 6 5 7.500M22 10c-.5-4-2-6-5-7.500', wheel: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3.500 10.500h17M12 13v8M10 12h4', slide: 'M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4', btns: 'M3 6h7v12H3zM14 6h7v12h-7zM8 10l-2 2 2 2M16 10l2 2-2 2' };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
 const star = f => `<svg class="star${f ? ' f' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.2 1.2-6.5L2.5 9.500l6.600-.9z"/></svg>`;
 const stars = (n, m = 3) => Array.from({ length: m }, (_, i) => star(i < n)).join('');
@@ -2314,7 +2469,7 @@ const modeDia = m => { const g = { race: '<path d="M34 70V32h32l-7 10 7 10H40" f
 const THEME_BG = { coast: '#0b84c9', sakura: '#d8708f', maple: '#c24716', yuki: '#5f7fbf', wangan: '#1b2150' };
 const _ol = {}; function outline(id) { if (_ol[id]) return _ol[id]; const p = trackDense(TRACKS.find(t => t.id === id), false).filter((_, i) => i % 6 === 0), xs = p.map(q => q[0]), zs = p.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), s = 100 / Math.max((x1 - x0) / 1.25, z1 - z0); return (_ol[id] = { d: 'M' + p.map(q => `${((q[0] - (x0 + x1) / 2) * s).toFixed(1)} ${((q[1] - (z0 + z1) / 2) * s).toFixed(1)}`).join('L') + 'Z', s, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2 }); }
 const mapSVG = id => `<svg class="map" viewBox="-70 -57 140 114" aria-hidden="true"><path d="${outline(id).d}" fill="none" stroke="rgba(0,0,0,.28)" stroke-width="11" stroke-linejoin="round"/><path d="${outline(id).d}" fill="none" stroke="#fff" stroke-width="6.500" stroke-linejoin="round"/></svg>`;
-let save, opt;
+let save, opt; const CTL = { tilt: { n: '傾き', i: 'tilt', d: '端末をハンドルのように傾けて曲がる。左手でブレーキ、右手でブースト。' }, slide: { n: 'スライド', i: 'slide', d: '親指を左右にすべらせて曲がる。細かい修正が得意。' }, button: { n: 'ボタン', i: 'btns', d: '左右のボタンを押して曲がる。いちばん単純。' } };
 
 const ui = {
   root: null, cur: null, stack: [], sel: null, freeMode: 'time', freeRev: false, gcar: null, ledQ: [],
@@ -2325,24 +2480,26 @@ const ui = {
 <section class="scr page" id="free"><div class="bar"><button class="rnd" data-a="back" aria-label="戻る">${ico('back')}</button><h2>コースを選ぶ</h2></div><div class="tabs" id="free-t"></div><div class="tabs" id="free-r"></div><div class="scroll" id="free-l"></div></section>
 <section class="scr" id="garage"></section>
 <section class="scr page" id="settings"><div class="bar"><button class="rnd" data-a="back" aria-label="戻る">${ico('back')}</button><h2>設定</h2><claude-share style="--claude-color:#15181c;--claude-background:#fff;--claude-height:44px"></claude-share></div><div class="scroll" id="set-l"></div></section>
+<section class="scr" id="replay"><div class="rtop"><span class="rtag"><i></i>リプレイ</span><button class="rnd" data-a="rpx" aria-label="リプレイを終える"><svg class="ico" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div><div class="rbar"><button class="rnd" data-a="rpp" aria-label="再生と停止"></button><input type="range" id="rp-s" min="0" max="1" step=".001" value="0" aria-label="再生位置"><button class="rnd n" data-a="rps" aria-label="再生速度">1×</button><button class="rnd" data-a="rpc" aria-label="カメラを切り替える">${ico('cam')}</button></div></section>
 <section class="scr" id="hud">
  <div id="padL"></div><div id="padR"></div>
  <div id="pos" class="txt"></div><div id="tm" class="txt n"></div><canvas id="map" width="192" height="192"></canvas>
  <button id="pz" class="rnd" data-a="pause" aria-label="一時停止">${ico('pause')}</button><button id="rw" class="rnd" data-a="rewind" aria-label="巻き戻し">${ico('rew')}<span class="n"></span></button>
  <div id="led" role="status"></div><div id="corner"><div></div><div class="n txt"></div></div><div id="drf" class="txt"><b class="n"></b><small></small></div>
  <div id="spd" class="txt"><span id="gear" class="n"></span><b class="n"></b><small>km/h</small><div id="rev"><i></i></div></div>
+ <div id="tg"><i></i><u></u></div><div id="nrl" class="nr"></div><div id="nrr" class="nr"></div>
  <div id="rail" class="idle"><div id="knob"></div></div><div id="lr"><i><svg class="ico" viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></i><i><svg class="ico" viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></i></div>
  <div id="brk" class="pedal"><svg viewBox="0 0 122 110" width="122" height="110"><path d="M14 5h94c9 0 14 9 9 17L70 100c-4 7-14 7-18 0L5 22C0 14 5 5 14 5Z" fill="#d7261b" stroke="#fff" stroke-width="5"/><path d="M19 13h84c4 0 6 4 4 7L65 92c-2 3-6 3-8 0L15 20c-2-3 0-7 4-7Z" fill="none" stroke="#fff" stroke-width="0"/><text x="61" y="42" text-anchor="middle" font-family="'M PLUS 1p',sans-serif" font-weight="800" font-size="19" fill="#fff">ブレーキ</text><text x="61" y="62" text-anchor="middle" font-family="Overpass,sans-serif" font-weight="900" font-size="13" fill="#fff">STOP</text></svg></div>
  <div id="bst" class="pedal"><div class="fill"></div><div class="in"><span><svg class="ico" viewBox="0 0 24 24" style="stroke-width:4"><path d="M12 21V4M4 12l8-8 8 8"/></svg>ブースト</span></div></div>
  <div id="gas" class="pedal"><svg viewBox="0 0 74 96" width="74" height="96"><rect x="3" y="3" width="68" height="90" rx="13" fill="#0b50b0" stroke="#fff" stroke-width="5"/><path d="M20 28h34M20 41h34M20 54h34" stroke="#fff" stroke-width="5"/><text x="37" y="80" text-anchor="middle" font-family="'M PLUS 1p',sans-serif" font-weight="800" font-size="15" fill="#fff">アクセル</text></svg></div>
  <div id="cnt"><i></i><i></i><i></i></div><div id="wrong" class="go">逆走しています</div><div id="fade"></div><div id="coach" class="sub"></div><div id="intro" data-a="skip"></div>
 </section>
-<div class="sheet" id="sheet"></div><div class="modal" id="pause"></div><div class="modal" id="res"></div><div id="load"></div><div id="toast" class="sub" role="status"></div>`;
+<div class="sheet" id="sheet"></div><div class="modal" id="pause"></div><div class="modal" id="res"></div><div class="modal" id="ctl"></div><div class="modal" id="card"></div><div id="load"></div><div id="toast" class="sub" role="status"></div>`;
     this.root.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) { if (e.target.id === 'sheet') this.closeSheet(); return; } if (b.disabled) return; const [a, ...p] = b.dataset.a.split(':'); game.audio.init(); game.audio.play(a === 'back' || a === 'close' ? 'back' : ['start', 'buy', 'run'].includes(a) ? 'ok' : 'tap'); this.act[a]?.call(this, ...p); });
-    this.root.addEventListener('input', e => { const k = e.target.dataset.r; if (!k) return; opt[k] = +e.target.value; if (k === 'bgm' || k === 'sfx') { game.audio.init(); game.audio.setVol(k, opt[k]); } Store.save(save); });
+    this.root.addEventListener('input', e => { if (e.target.id === 'rp-s') { if (game.rs) { game.rs.t = +e.target.value * game.rs.end; game.replayCut(game.rs.cam); } return; } const k = e.target.dataset.r; if (!k) return; opt[k] = +e.target.value; if (k === 'bgm' || k === 'sfx') { game.audio.init(); game.audio.setVol(k, opt[k]); } Store.save(save); });
     document.addEventListener('touchmove', e => { if (!e.target.closest?.('.scroll,.card,.low,.sw,input')) e.preventDefault(); }, { passive: false }); document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('contextmenu', e => e.preventDefault());
-    game.input.on.key = e => { if (e.code === 'Escape' || e.code === 'KeyP') { if (this.fromPause) this.act.back.call(this); else if (game.racing) game.paused ? this.act.resume.call(this) : this.pause(); else if ($('#sheet').classList.contains('on')) this.closeSheet(); else if (this.stack.length) this.act.back.call(this); } if (!game.racing || game.paused) return; if (e.code === 'KeyR') game.doRewind(); if (e.code === 'KeyC') this.act.cam.call(this); if (['Space', 'Enter'].includes(e.code) && game.state === 'intro') game.beginCountdown(); };
-    this.el = { pos: $('#pos'), tm: $('#tm'), spd: $('#spd b'), gear: $('#gear'), rev: $('#rev i'), bst: $('#bst'), brk: $('#brk'), gas: $('#gas'), led: $('#led'), corner: $('#corner'), drf: $('#drf'), rail: $('#rail'), knob: $('#knob'), map: $('#map'), wrong: $('#wrong'), rw: $('#rw'), coach: $('#coach'), cnt: $('#cnt'), fade: $('#fade') };
+    game.input.on.key = e => { if (e.code === 'Escape' || e.code === 'KeyP') { if (this.cur === 'replay') this.replayEnd(); else if (this.fromPause) this.act.back.call(this); else if (game.racing) game.paused ? this.act.resume.call(this) : this.pause(); else if ($('#sheet').classList.contains('on')) this.closeSheet(); else if (this.stack.length) this.act.back.call(this); } if (!game.racing || game.paused) return; if (e.code === 'KeyR') game.doRewind(); if (e.code === 'KeyC') this.act.cam.call(this); if (['Space', 'Enter'].includes(e.code) && game.state === 'intro') game.beginCountdown(); };
+    this.el = { pos: $('#pos'), tm: $('#tm'), spd: $('#spd b'), gear: $('#gear'), rev: $('#rev i'), bst: $('#bst'), brk: $('#brk'), gas: $('#gas'), led: $('#led'), corner: $('#corner'), drf: $('#drf'), rail: $('#rail'), knob: $('#knob'), map: $('#map'), wrong: $('#wrong'), rw: $('#rw'), coach: $('#coach'), cnt: $('#cnt'), fade: $('#fade'), tg: $('#tg u'), nrl: $('#nrl'), nrr: $('#nrr') };
     this.touch(); this.spinDrag();
   },
   // ── 画面遷移
@@ -2356,7 +2513,7 @@ const ui = {
   r_home() {
     const nx = nextEvent(save), t = nx && TRACKS.find(q => q.id === nx.track), dn = save.daily.key !== dailyEvent().key || !save.daily.stars, full = document.fullscreenEnabled && !document.fullscreenElement;
     $('#home').innerHTML = `<div class="top"><div class="logo"><b>峠レコード</b><span>五つの道に、最速の記録を刻め。</span></div><div class="r">${full ? `<button class="rnd" data-a="full" aria-label="全画面にする">${ico('full')}</button>` : ''}<button class="rnd" data-a="go:settings" aria-label="設定">${ico('gear')}</button></div></div>
-    <div class="dock"><div style="display:flex;gap:8px;align-items:center"><span class="cr n"><i>¥</i>${fmtNum(save.cr)}</span><span class="cr n">${star(true)}${totalStars(save)}</span></div>
+    <div class="dock"><div style="display:flex;gap:8px;align-items:center"><span class="cr n"><i>¥</i>${fmtNum(save.cr)}</span><span class="cr n">${star(true)}${totalStars(save)}</span><button class="cr ct" data-a="ctl" aria-label="操作方法を変える">${ico(CTL[opt.ctl].i)}${CTL[opt.ctl].n}</button></div>
     ${nx ? `<button class="sign next" data-a="ev:${nx.id}">${shield(t.no, 58)}<em>次は ${MODE_NAME[nx.mode]}${nx.rev ? '(逆走)' : ''}</em><strong>${esc(t.name)}</strong><span class="run">走る</span></button>` : `<button class="sign next" data-a="go:free">${shield(88, 58)}<em>全区間 制覇</em><strong>記録を更新する</strong><span class="run">走る</span></button>`}
     <div class="trio"><button class="sub" data-a="go:career">${ico('map')}挑戦</button><button class="sub" data-a="go:free">${ico('clock')}フリー</button><button class="sub" data-a="daily">${ico('day')}日替わり${dn ? '<i class="dot"></i>' : ''}</button><button class="sub" data-a="go:garage">${ico('garage')}ガレージ</button></div></div>`;
   },
@@ -2383,13 +2540,13 @@ const ui = {
   },
   r_settings() {
     const seg = (k, L) => `<div class="seg">${L.map(([v, n]) => `<button class="${String(opt[k]) === String(v) ? 'on' : ''}" data-a="set:${k}:${v}">${n}</button>`).join('')}</div>`, S = (h, b, p = '') => `<div class="set"><h4>${h}</h4>${b}${p ? `<p>${p}</p>` : ''}</div>`;
-    $('#set-l').innerHTML = S('運転レベル', seg('diff', Object.entries(DIFFS).map(([k, d]) => [k, d.name])), DIFFS[opt.diff].note) + S('ハンドル', seg('ctl', [['slide', 'スライド'], ['button', '左右ボタン']]), opt.ctl === 'slide' ? '画面の片側に親指を置き、左右に動かして曲がります。' : '左右のボタンを押して曲がります。') + S('ハンドルの感度', `<input type="range" id="r-sens" data-r="sens" min=".6" max="1.6" step=".05" value="${opt.sens}" aria-label="ハンドルの感度">`) + S('アクセル', seg('accel', [[true, '自動'], [false, '手動']])) + S('ボタンの位置', seg('swap', [[false, 'ブレーキ右'], [true, 'ブレーキ左']])) + S('走行ラインの表示', seg('line', [[true, '表示'], [false, '非表示']]), '青は全開、黄は注意、赤は減速の合図です。') + S('視点', seg('cam', [[0, '追従'], [1, '遠め'], [2, 'ボンネット']])) + S('画質', seg('q', [['auto', '自動'], ['low', '軽い'], ['mid', '標準'], ['high', '最高']]), `いまの画質は「${{ low: '軽い', mid: '標準', high: '最高' }[game.q]}」。変更は次のコース読み込みから反映されます。`) + S('音楽', `<input type="range" id="r-bgm" data-r="bgm" min="0" max="1" step=".05" value="${opt.bgm}" aria-label="音楽の音量">`) + S('効果音', `<input type="range" id="r-sfx" data-r="sfx" min="0" max="1" step=".05" value="${opt.sfx}" aria-label="効果音の音量">`) + S('振動', seg('vib', [[true, 'あり'], [false, 'なし']]), '対応するAndroid端末で動作します。') + S('記録', `<button class="sub" style="width:100%" data-a="reset">${this.rst ? 'もう一度押すと、すべての記録を消します' : '記録をすべて消す'}</button>`, '記録はこの端末のブラウザに保存されます。');
+    $('#set-l').innerHTML = S('運転レベル', seg('diff', Object.entries(DIFFS).map(([k, d]) => [k, d.name])), DIFFS[opt.diff].note) + S('ハンドル', `<div class="seg">${Object.keys(CTL).map(k => `<button class="${opt.ctl === k ? 'on' : ''}" data-a="ctlset:${k}">${CTL[k].n}</button>`).join('')}</div>`, CTL[opt.ctl].d) + (opt.ctl === 'tilt' ? S('傾きの調整', `<button class="sub" style="width:100%" data-a="tiltadj">中央と感度を合わせる</button>`) + S('画面の水平', seg('level', [[true, '水平を保つ'], [false, '固定']]), '端末を傾けても、景色が水平に見えるようにします。') : opt.ctl === 'slide' ? S('ハンドルの感度', `<input type="range" id="r-sens" data-r="sens" min=".6" max="1.6" step=".05" value="${opt.sens}" aria-label="ハンドルの感度">`) : '') + S('アクセル', seg('accel', [[true, '自動'], [false, '手動']])) + S('ボタンの位置', seg('swap', opt.ctl === 'tilt' ? [[false, 'ブレーキ左'], [true, 'ブレーキ右']] : [[false, 'ブレーキ右'], [true, 'ブレーキ左']])) + S('走行ラインの表示', seg('line', [[true, '表示'], [false, '非表示']]), '青は全開、黄は注意、赤は減速の合図です。') + S('視点', seg('cam', [[0, '追従'], [1, '遠め'], [2, 'ボンネット']])) + S('画質', seg('q', [['auto', '自動'], ['low', '軽い'], ['mid', '標準'], ['high', '最高']]), `いまの画質は「${{ low: '軽い', mid: '標準', high: '最高' }[game.q]}」。変更は次のコース読み込みから反映されます。`) + S('音楽', `<input type="range" id="r-bgm" data-r="bgm" min="0" max="1" step=".05" value="${opt.bgm}" aria-label="音楽の音量">`) + S('効果音', `<input type="range" id="r-sfx" data-r="sfx" min="0" max="1" step=".05" value="${opt.sfx}" aria-label="効果音の音量">`) + S('振動', seg('vib', [[true, 'あり'], [false, 'なし']]), '対応するAndroid端末で動作します。') + S('記録', `<button class="sub" style="width:100%" data-a="reset">${this.rst ? 'もう一度押すと、すべての記録を消します' : '記録をすべて消す'}</button>`, '記録はこの端末のブラウザに保存されます。');
   },
   // ── レース詳細
   openEvent(e) {
-    this.sel = e; const t = TRACKS.find(q => q.id === e.track), sp = e.loan ? carSpec(CARS.find(c => c.id === e.loan), { engine: 1, tire: 1, brake: 1, boost: 1 }) : carOf(save), pi = specPI(sp), rp = e.free ? pi : Math.max(...e.tier.map(id => specPI(carSpec(CARS.find(c => c.id === id), { engine: e.up, tire: e.up, brake: e.up, boost: e.up })))), T = e.mode === 'time' || e.mode === 'drift' ? buildTrack(t, e.rev) : null;
-    const tg = e.mode === 'time' ? timeTargets(T, sp).map(v => `1周 <b class="n">${fmtTime(v)}</b> 以内`) : e.mode === 'drift' ? driftTargets(T).map(v => `合計 <b class="n">${fmtNum(v)}</b> 点以上`) : e.boss ? ['ライバルより先にゴールする'] : e.mode === 'elim' ? ['最後の1台になる', '2位まで残る', '3位まで残る'] : ['1位でゴール', '2位でゴール', '3位でゴール'];
-    const lose = rp - pi; $('#sheet').innerHTML = `<div class="card"><div class="hd" style="background:${THEME_BG[e.track]}"><div>${shield(t.no, 46)}<h3>${esc(t.name)}</h3><p>${e.daily ? '日替わり、' : ''}${MODE_NAME[e.mode]}${e.rev ? '、逆走' : ''}</p></div>${mapSVG(e.track)}</div><div class="cols"><div><div class="facts"><div>周回<b class="n">${e.mode === 'elim' ? '脱落まで' : e.laps + ' 周'}</b></div><div>${e.n ? '台数' : 'ルール'}<b class="n">${e.n ? e.n + 1 + ' 台' : '単独'}</b></div><div>${e.free ? '路面' : '最高賞金'}<b class="n">${e.free ? ({ yuki: '圧雪', wangan: 'ウェット' }[e.track] || 'ドライ') : '¥' + fmtNum(e.reward)}</b></div></div>
+    this.sel = e; const t = TRACKS.find(q => q.id === e.track), sp = e.loan ? loanSpec(e) : carOf(save), pi = specPI(sp), rp = e.free ? pi : Math.max(...e.tier.map(id => specPI(carSpec(CARS.find(c => c.id === id), { engine: e.up, tire: e.up, brake: e.up, boost: e.up })))), T = e.mode === 'time' || e.mode === 'drift' ? buildTrack(t, e.rev) : null;
+    const tg = e.chal ? [`相手の <b class="n">${fmtTime(e.chal.t)}</b> を破る`, `<b class="n">${fmtTime(e.chal.t * 1.03)}</b> 以内`, `<b class="n">${fmtTime(e.chal.t * 1.1)}</b> 以内`] : e.mode === 'time' ? timeTargets(T, sp).map(v => `1周 <b class="n">${fmtTime(v)}</b> 以内`) : e.mode === 'drift' ? driftTargets(T).map(v => `合計 <b class="n">${fmtNum(v)}</b> 点以上`) : e.boss ? ['ライバルより先にゴールする'] : e.mode === 'elim' ? ['最後の1台になる', '2位まで残る', '3位まで残る'] : ['1位でゴール', '2位でゴール', '3位でゴール'];
+    const lose = rp - pi; $('#sheet').innerHTML = `<div class="card"><div class="hd" style="background:${THEME_BG[e.track]}"><div>${shield(t.no, 46)}<h3>${esc(t.name)}</h3><p>${e.chal ? '挑戦状が届きました。同じ車で勝負、' : e.daily ? '日替わり、' : ''}${MODE_NAME[e.mode]}${e.rev ? '、逆走' : ''}</p></div>${mapSVG(e.track)}</div><div class="cols"><div><div class="facts"><div>周回<b class="n">${e.mode === 'elim' ? '脱落まで' : e.laps + ' 周'}</b></div><div>${e.n ? '台数' : 'ルール'}<b class="n">${e.n ? e.n + 1 + ' 台' : '単独'}</b></div><div>${e.free ? '路面' : '最高賞金'}<b class="n">${e.free ? ({ yuki: '圧雪', wangan: 'ウェット' }[e.track] || 'ドライ') : '¥' + fmtNum(e.reward)}</b></div></div>
     <ul class="tgt">${tg.map((x, i) => `<li><span class="st">${stars(3 - i)}</span><span>${x}</span></li>`).join('')}</ul>${e.boss ? `<div class="quote"><small>${e.boss.title}${e.boss.name}(${CARS.find(c => c.id === e.tier[0]).name})</small>「${e.boss.a}」</div>` : ''}</div>
     <div><div class="pad"><div class="seg">${Object.entries(DIFFS).map(([k, d]) => `<button class="${opt.diff === k ? 'on' : ''}" data-a="diff:${k}">${d.name}</button>`).join('')}</div><small>${DIFFS[opt.diff].note}</small></div>
     <div class="pad" style="display:flex;align-items:center;gap:12px"><div class="pi n"><small>性能</small>${pi}</div><div style="flex:1;font-size:15px;font-weight:700;line-height:1.4">${esc(sp.name)}${e.loan ? '(貸出車)' : ''}<br><span style="font-weight:500;color:${lose > 45 ? '#b3140b' : '#4d5560'};font-size:14px">${e.n && !e.free ? (lose > 45 ? `相手は最大 ${rp}。強化か乗り換えがおすすめ` : `相手は最大 ${rp}`) : ''}</span></div>${e.loan ? '' : '<button class="sub" data-a="go:garage">変更</button>'}</div>
@@ -2397,7 +2554,8 @@ const ui = {
   },
   closeSheet() { $('#sheet').classList.remove('on'); },
   async start(e) {
-    if (game.busy || this.starting) return; this.starting = true; this.closeSheet(); const t = TRACKS.find(q => q.id === e.track); $$('.modal').forEach(m => m.classList.remove('on')); this.loading(true, t.name, t.no); await new Promise(r => setTimeout(r, 60));
+    if (game.busy || this.starting) return; const coarse = matchMedia('(pointer:coarse)').matches; if (!save.seen.ctl && coarse) { this.after = () => this.start(e); return this.pickCtl(); }
+    if (opt.ctl === 'tilt') { const T = game.input.tilt; if (!T.has) { const r = await T.enable(); if (r !== 'ok') { this.after = () => this.start(e); return this.tiltFail(r); } } if (coarse && document.fullscreenEnabled) { try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock(screen.orientation.type); } catch {} } } this.starting = true; this.closeSheet(); const t = TRACKS.find(q => q.id === e.track); $$('.modal').forEach(m => m.classList.remove('on')); this.loading(true, t.name, t.no); await new Promise(r => setTimeout(r, 60));
     try { await game.startEvent(e, (p, s) => this.prog(p, s)); } catch (x) { console.error(x); this.fatal('コースを読み込めませんでした', 'ページを読み込み直してください。画質を「軽い」にすると改善する場合があります。'); } this.loading(false); this.starting = false;
     try { this.wl = await navigator.wakeLock?.request('screen'); } catch {}
   },
@@ -2407,6 +2565,13 @@ const ui = {
     go(p) { if (p === 'garage' && $('#sheet').classList.contains('on')) { this.reopen = this.sel; this.reopenAt = this.cur; } this.closeSheet(); this.rst = false; this.show(p); },
     ev(id) { this.openEvent(evById(id)); }, daily() { this.openEvent(dailyEvent()); }, locked() { this.toast('前の種目で星を1つ取ると開放されます'); }, close() { this.closeSheet(); }, start() { this.start(this.sel); },
     fm(m) { this.freeMode = m; this.r_free(); }, fr(r) { this.freeRev = !!+r; this.r_free(); }, fe(id) { const m = this.freeMode; this.openEvent({ id: 'free', free: true, track: id, rev: this.freeRev, mode: m, laps: m === 'time' ? 5 : m === 'race' ? 3 : 2, n: m === 'race' ? 7 : 0, tier: CARS.map(c => c.id), up: 1, sk: 0.93, reward: 0, lv: 2 }); },
+    ctl() { this.after = null; this.pickCtl(); }, ctlx() { $('#ctl').classList.remove('on'); this.tw = false; this.after = null; this.ctlDone(); },
+    ctlset(k) { if (k !== 'tilt') { opt.ctl = k; save.seen.ctl = 1; Store.save(save); $('#ctl').classList.remove('on'); return this.ctlDone(); } const o = opt.ctl; opt.ctl = 'tilt'; Store.save(save); game.input.tilt.enable().then(r => { if (r === 'ok') this.tiltPanel(); else { opt.ctl = o === 'tilt' ? 'slide' : o; Store.save(save); this.tiltFail(r); } }); },
+    tiltadj() { game.input.tilt.enable().then(r => (r === 'ok' ? this.tiltPanel() : this.tiltFail(r))); }, tcen() { game.input.tilt.center(); this.toast('いまの持ち方を中央にしました'); }, tinv() { opt.tinv = !opt.tinv; Store.save(save); this.toast('左右の向きを入れ替えました'); },
+    tok() { save.seen.ctl = 1; Store.save(save); this.tw = false; $('#ctl').classList.remove('on'); this.ctlDone(); }, tslide() { opt.ctl = 'slide'; save.seen.ctl = 1; Store.save(save); $('#ctl').classList.remove('on'); this.ctlDone(); },
+    replay() { if (!game.replayStart()) return this.toast('リプレイの記録がありません'); $('#res').classList.remove('on'); $$('.scr').forEach(s => s.classList.toggle('on', s.id === 'replay')); this.cur = 'replay'; this.rpIcon(); },
+    rpx() { this.replayEnd(); }, rpp() { game.rs.hold = !game.rs.hold; this.rpIcon(); }, rpc() { game.replayCut(); }, rps(v) { const s = game.rs; s.spd = s.spd === 1 ? 0.35 : 1; this.rpIcon(); },
+    share() { this.shareCard(); }, cardx() { $('#card').classList.remove('on'); }, send() { this.send(); }, copy() { this.copy(); }, saveimg() { this.saveImg(); },
     diff(k) { opt.diff = k; Store.save(save); this.openEvent(this.sel); },
     gc(d) { const i = CARS.findIndex(c => c.id === this.gcar); this.gcar = CARS[mod(i + +d, CARS.length)].id; this.r_garage(); }, col(c) { save.cars[this.gcar].color = c; Store.save(save); this.r_garage(); },
     use() { save.cur = this.gcar; Store.save(save); this.r_garage(); this.toast(`${CARS.find(c => c.id === save.cur).name} に乗り換えました`); }, buy() { const c = CARS.find(q => q.id === this.gcar); if (save.cr < c.price) return; save.cr -= c.price; save.cars[c.id] = { up: {}, color: c.color }; save.cur = c.id; Store.save(save); game.audio.play('win'); this.r_garage(); this.toast(`${c.name} を手に入れました`); },
@@ -2416,20 +2581,44 @@ const ui = {
     pause() { this.pause(); }, resume() { $('#pause').classList.remove('on'); game.paused = false; game.audio.duck(1); game.input.reset(); game.last = performance.now(); }, rewind() { game.doRewind(); }, skip() { game.beginCountdown(); }, cam() { opt.cam = (opt.cam + 1) % 3; Store.save(save); game.snapCam = true; if ($('#pause').classList.contains('on')) this.pause(); else this.msg(['追従視点', '遠め視点', 'ボンネット視点'][opt.cam]); },
     retry() { game.paused = false; this.start(game.ev); }, quit() { game.paused = false; $$('.modal').forEach(m => m.classList.remove('on')); this.wl?.release?.(); game.endRace(); game.showcase(save.cur, save.cars[save.cur].color); game.snapCam = true; this.home(); }, nexte(id) { game.endRace(); game.showcase(save.cur, save.cars[save.cur].color); game.snapCam = true; this.home(); this.show('career'); if (id) this.openEvent(evById(id)); }, togarage() { this.act.quit.call(this); this.show('garage'); },
   },
-  pause() { if (!game.racing || game.state === 'rewind') return; game.paused = true; game.audio.duck(0.3); if (game.audio.eng) game.audio.eng.out.gain.setTargetAtTime(0, game.audio.ctx.currentTime, 0.05); for (const k of ['sq1', 'wind', 'road', 'sq2', 'bst', 'scr']) game.audio[k]?.g.gain.setTargetAtTime(0, game.audio.ctx.currentTime, 0.05); $('#pause').innerHTML = `<div class="box sign"><h2>一時停止</h2><button class="go" data-a="resume">走行に戻る</button><button class="sub" data-a="retry">最初からやり直す</button><button class="sub" data-a="cam">視点:${['追従', '遠め', 'ボンネット'][opt.cam]}</button><button class="sub" data-a="pset">設定</button><button class="sub" data-a="quit">レースをやめる</button></div>`; $('#pause').classList.add('on'); },
+  pause() { if (!game.racing || game.state === 'rewind') return; game.paused = true; game.audio.duck(0.3); if (game.audio.eng) game.audio.eng.out.gain.setTargetAtTime(0, game.audio.ctx.currentTime, 0.05); for (const k of ['sq1', 'wind', 'road', 'sq2', 'bst', 'scr']) game.audio[k]?.g.gain.setTargetAtTime(0, game.audio.ctx.currentTime, 0.05); $('#pause').innerHTML = `<div class="box sign"><h2>一時停止</h2><button class="go" data-a="resume">走行に戻る</button><button class="sub" data-a="retry">最初からやり直す</button><button class="sub" data-a="cam">視点:${['追従', '遠め', 'ボンネット'][opt.cam]}</button>${opt.ctl === 'tilt' ? '<button class="sub" data-a="tcen">いまの傾きを中央にする</button>' : ''}<button class="sub" data-a="pset">設定</button><button class="sub" data-a="quit">レースをやめる</button></div>`; $('#pause').classList.add('on'); },
 
   // ── タッチ操作
-  layout() { const h = $('#hud'); if (!h || !opt) return; h.classList.toggle('btns', opt.ctl === 'button'); h.classList.toggle('swap', !!opt.swap); h.classList.toggle('man', !opt.accel); const p = $('#rail'); if (!this.sid) { const L = game?.port !== false, w = game?.w || innerWidth, H = game?.h || innerHeight, x = L ? Math.min(118, w * 0.29) : 138; p.style.left = (opt.swap ? w - x - 8 : x + 8) + 'px'; p.style.top = H - (L ? 92 : 78) + 'px'; } },
+  // ── 操作の選択と傾きの調整
+  pickCtl() { this.tw = false; $('#ctl').innerHTML = `<div class="box sign pick"><h2>操作を選ぶ</h2>${Object.entries(CTL).map(([k, c]) => `<button class="sub${opt.ctl === k ? ' cur' : ''}" data-a="ctlset:${k}">${ico(c.i)}<span><b>${c.n}</b><small>${c.d}</small></span></button>`).join('')}<p>あとから設定で変えられます。</p>${this.after ? '' : '<button class="sub cl" data-a="ctlx">閉じる</button>'}</div>`; $('#ctl').classList.add('on'); },
+  ctlDone() { this.layout(); const f = this.after; this.after = null; if (f) return f(); if (this.cur === 'home') this.r_home(); else if (this.cur === 'settings') this.r_settings(); },
+  tiltPanel() {
+    $('#ctl').innerHTML = `<div class="box sign tl"><h2>傾きを合わせる</h2><div class="tv"><svg id="tw" viewBox="-60 -60 120 120" aria-hidden="true"><circle r="49" fill="none" stroke="#fff" stroke-width="11"/><path d="M-46-6Q0-20 46-6M0-10V46" fill="none" stroke="#fff" stroke-width="10"/><circle r="13" fill="#0b50b0" stroke="#fff" stroke-width="6"/><path d="M0-56V-42" stroke="#ffc400" stroke-width="9"/></svg><div class="tm"><i></i><u id="tmk"></u></div></div>
+    <p>走るときの持ち方で構え、左右に傾けてください。レース開始時にも自動で中央を合わせます。</p><button class="sub" data-a="tcen">この持ち方を中央にする</button><label>感度<input type="range" data-r="tsens" min=".6" max="1.8" step=".05" value="${opt.tsens}" aria-label="傾きの感度"></label><button class="tx" data-a="tinv">左右が逆に動くときは、ここを押す</button><button class="go" data-a="tok">${this.after ? '決定して走る' : '決定'}</button>${/iP(hone|ad)/.test(navigator.userAgent) ? '<small>画面が勝手に回るときは、コントロールセンターで画面の向きをロックしてください。</small>' : ''}</div>`;
+    $('#ctl').classList.add('on'); this.tw = true;
+  },
+  tiltFrame() { const v = game.input.tilt.steer(opt), w = $('#tw'), m = $('#tmk'); if (w) w.style.transform = `rotate(${(v * 95).toFixed(1)}deg)`; if (m) m.style.transform = `translateX(${(v * 50).toFixed(1)}cqw)`; },
+  tiltFail(r) { this.tw = false; const out = PLAY_URL !== location.origin + location.pathname.replace(/index\.html$/, ''); $('#ctl').innerHTML = `<div class="box sign tl"><h2>傾きを読み取れません</h2><p>${r === 'denied' ? '「動作と方向」の利用が許可されていません。ブラウザを一度終了して開き直し、確認が出たら「許可」を選んでください。' : out ? `この画面では傾きセンサーを使えません。SafariやChromeで次のページを開くと使えます。<br><b>${esc(PLAY_URL)}</b>` : 'この端末かブラウザでは、傾きセンサーを使えないようです。'}</p>${out ? '<button class="sub" data-a="copy">リンクをコピー</button>' : ''}<button class="go" data-a="tslide">スライド操作にする</button></div>`; this.shareText = PLAY_URL; $('#ctl').classList.add('on'); },
+  // ── リプレイと共有
+  replayEnd() { game.replayStop(); $$('.scr').forEach(s => s.classList.remove('on')); this.cur = 'res'; $('#res').classList.add('on'); },
+  rpIcon() { const s = game.rs; $('#replay [data-a=rpp]').innerHTML = ico(s.hold ? 'play' : 'pause'); $('#replay [data-a=rps]').textContent = s.spd === 1 ? '1×' : '0.35×'; },
+  shareCard() {
+    const r = this.lastRes, e = r.ev, t = TRACKS.find(q => q.id === e.track), code = e.mode === 'time' && game.bestLap ? Challenge.encode(game.T, e.track, e.rev, game.bestLap) : null, nm = t.name + (e.rev ? '(逆走)' : '');
+    this.shareUrl = PLAY_URL + (code ? '#c=' + code : ''); this.shareMsg = e.mode === 'time' ? `${nm}を ${fmtTime(r.P.best)} で走りました。${code ? '同じ車で、このゴーストに勝てますか?' : ''}` : e.mode === 'drift' ? `${nm}のドリフト審査で ${fmtNum(r.P.driftTotal)} 点を出しました。` : `${nm}の${MODE_NAME[e.mode]}で ${r.place} 位でした。`; this.shareText = `${this.shareMsg}\n${this.shareUrl}`;
+    const c = resultCard(r); this.shareBlob = null; c.toBlob(b => (this.shareBlob = b), 'image/png');
+    $('#card').innerHTML = `<div class="box sign"><h2>${code ? '挑戦状を送る' : '結果を共有する'}</h2><img alt="結果カード" src="${c.toDataURL('image/png')}"><p>${code ? 'リンクを開いた人は、あなたのゴーストと同じ車で勝負できます。' : 'リンクを開くと、誰でもすぐに遊べます。'}</p>${navigator.share ? '<button class="go" data-a="send">送る</button>' : ''}<button class="${navigator.share ? 'sub' : 'go'}" data-a="copy">リンクをコピー</button><button class="sub" data-a="saveimg">画像を保存</button><button class="sub" data-a="cardx">閉じる</button></div>`; $('#card').classList.add('on');
+  },
+  async send() { const d = { title: '峠レコード', text: this.shareMsg, url: this.shareUrl }; try { await navigator.share(d); } catch (x) { if (x?.name !== 'AbortError') this.copy(); } },
+  async copy() { let ok = false; try { await navigator.clipboard.writeText(this.shareText); ok = true; } catch { const a = document.createElement('textarea'); a.value = this.shareText; a.style.cssText = 'position:fixed;opacity:0;user-select:text;-webkit-user-select:text'; document.body.append(a); a.select(); try { ok = document.execCommand('copy'); } catch {} a.remove(); } this.toast(ok ? 'リンクをコピーしました' : 'コピーできませんでした'); },
+  async saveImg() { if (!this.shareBlob) return; const f = new File([this.shareBlob], 'touge-record.png', { type: 'image/png' }); try { if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (x) { if (x?.name === 'AbortError') return; } const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); this.toast('保存できないときは、画像を長押ししてください'); },
+  layout() { const h = $('#hud'); if (!h || !opt) return; h.classList.toggle('tilt', opt.ctl === 'tilt'); h.classList.toggle('btns', opt.ctl === 'button'); h.classList.toggle('swap', !!opt.swap); h.classList.toggle('man', !opt.accel); const p = $('#rail'); if (!this.sid) { const L = game?.port !== false, w = game?.w || innerWidth, H = game?.h || innerHeight, x = L ? Math.min(118, w * 0.29) : 138; p.style.left = (opt.swap ? w - x - 8 : x + 8) + 'px'; p.style.top = H - (L ? 92 : 78) + 'px'; } },
   touch() {
     const L = $('#padL'), R = $('#padR'), I = game.input, rail = this.el.rail, knob = this.el.knob, cap = (e, el) => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch {} game.audio.init(); };
     const setS = x => { const r = 66 / opt.sens; if (x - this.sx > r) this.sx = x - r; if (x - this.sx < -r) this.sx = x + r; const v = clamp((x - this.sx) / r, -1, 1); I.steerT = Math.sign(v) * Math.pow(Math.abs(v), 1.22); knob.style.transform = `translateX(${v * 68}px)`; rail.style.left = this.sx - this.off.left + 'px'; };
     const lr = x => { const b = L.getBoundingClientRect(), c = $('#lr').getBoundingClientRect(), m = c.left + c.width / 2; void b; I.btn.l = x < m; I.btn.r = x >= m; const q = $$('#lr i'); q[0].classList.toggle('dn', I.btn.l); q[1].classList.toggle('dn', I.btn.r); };
-    L.addEventListener('pointerdown', e => { cap(e, L); this.off = this.root.getBoundingClientRect(); if (opt.ctl === 'button') { this.sid = e.pointerId; lr(e.clientX); return; } this.sid = e.pointerId; this.sx = e.clientX; rail.classList.remove('idle'); rail.style.top = clamp(e.clientY - this.off.top, 40, this.off.height - 44) + 'px'; setS(e.clientX); I.used.steer = true; });
-    L.addEventListener('pointermove', e => { if (e.pointerId !== this.sid) return; opt.ctl === 'button' ? lr(e.clientX) : setS(e.clientX); });
-    const upL = e => { if (e.pointerId !== this.sid) return; this.sid = null; I.steerT = 0; I.btn.l = I.btn.r = false; $$('#lr i').forEach(q => q.classList.remove('dn')); knob.style.transform = ''; rail.classList.add('idle'); this.layout(); }; L.addEventListener('pointerup', upL); L.addEventListener('pointercancel', upL);
+    L.addEventListener('pointerdown', e => { if (opt.ctl === 'tilt') return down(e, L); cap(e, L); this.off = this.root.getBoundingClientRect(); if (opt.ctl === 'button') { this.sid = e.pointerId; lr(e.clientX); return; } this.sid = e.pointerId; this.sx = e.clientX; rail.classList.remove('idle'); rail.style.top = clamp(e.clientY - this.off.top, 40, this.off.height - 44) + 'px'; setS(e.clientX); I.used.steer = true; });
+    L.addEventListener('pointermove', e => { if (opt.ctl === 'tilt') return move(e); if (e.pointerId !== this.sid) return; opt.ctl === 'button' ? lr(e.clientX) : setS(e.clientX); });
+    const upL = e => { if (P.has(e.pointerId)) return up(e); if (e.pointerId !== this.sid) return; this.sid = null; I.steerT = 0; I.btn.l = I.btn.r = false; $$('#lr i').forEach(q => q.classList.remove('dn')); knob.style.transform = ''; rail.classList.add('idle'); this.layout(); }; L.addEventListener('pointerup', upL); L.addEventListener('pointercancel', upL);
     const P = new Map(), re = () => { const v = [...P.values()]; I.brkT = v.includes('brk'); I.bstT = v.includes('bst'); I.gasT = v.includes('gas'); for (const k of ['brk', 'bst', 'gas']) this.el[k].classList.toggle('dn', v.includes(k)); };
-    const pick = e => { let b = 'brk', d = 1e9; for (const k of opt.accel ? ['brk', 'bst'] : ['brk', 'bst', 'gas']) { const q = this.el[k].getBoundingClientRect(), z = Math.hypot(e.clientX - q.left - q.width / 2, e.clientY - q.top - q.height / 2) / (k === 'brk' ? 1.25 : 1); if (z < d) { d = z; b = k; } } return d < 150 ? b : null; };
-    R.addEventListener('pointerdown', e => { cap(e, R); const k = pick(e); P.set(e.pointerId, k); if (k) { game.vib(8); I.used[k] = true; } re(); }); R.addEventListener('pointermove', e => { if (P.has(e.pointerId)) { P.set(e.pointerId, pick(e)); re(); } }); for (const t of ['pointerup', 'pointercancel']) R.addEventListener(t, e => { P.delete(e.pointerId); re(); });
+    const pickT = e => { const r = this.root.getBoundingClientRect(), left = e.clientX < r.left + r.width / 2, brk = left !== !!opt.swap; if (brk) return 'brk'; if (opt.accel) return 'bst'; const a = this.el.bst.getBoundingClientRect(), g = this.el.gas.getBoundingClientRect(); return e.clientY < (a.bottom + g.top) / 2 ? 'bst' : 'gas'; }; // 傾き操作では画面の左右半分がそのままペダルになる
+    const down = (e, el) => { cap(e, el); const k = pick(e); P.set(e.pointerId, k); if (k) { game.vib(8); I.used[k] = true; } re(); }, move = e => { if (P.has(e.pointerId)) { P.set(e.pointerId, pick(e)); re(); } }, up = e => { P.delete(e.pointerId); re(); };
+    const pick = e => { if (opt.ctl === 'tilt') return pickT(e); let b = 'brk', d = 1e9; for (const k of opt.accel ? ['brk', 'bst'] : ['brk', 'bst', 'gas']) { const q = this.el[k].getBoundingClientRect(), z = Math.hypot(e.clientX - q.left - q.width / 2, e.clientY - q.top - q.height / 2) / (k === 'brk' ? 1.25 : 1); if (z < d) { d = z; b = k; } } return d < 150 ? b : null; };
+    R.addEventListener('pointerdown', e => down(e, R)); R.addEventListener('pointermove', move); for (const t of ['pointerup', 'pointercancel']) R.addEventListener(t, up);
   },
   spinDrag() { const c = $('#gl'); let x = null; c.addEventListener('pointerdown', e => { x = e.clientX; game.dragging = true; game.audio.init(); }); addEventListener('pointermove', e => { if (x != null && !game.R) { game.spin = (game.spin || 0) - (e.clientX - x) * 0.008; x = e.clientX; } }); addEventListener('pointerup', () => { x = null; game.dragging = false; }); },
 
@@ -2441,10 +2630,10 @@ const ui = {
   introEnd() { $('#intro').classList.remove('on'); $('#hud').classList.remove('pre'); this.el.cnt.classList.add('on'); $$('#cnt i').forEach(i => (i.className = '')); },
   count(n) { const L = $$('#cnt i'); if (n > 0) L.forEach((l, i) => (l.className = i < 4 - n ? 'r' : '')); else { L.forEach(l => (l.className = 'g')); setTimeout(() => this.el.cnt.classList.remove('on'), 800); } },
   msg(t, k = '', sub = '') { this.ledQ.push([t, k, sub]); if (this.ledQ.length > 3) this.ledQ.splice(0, this.ledQ.length - 3); },
-  lap(e, rec) { const R = game.R; if (e.n >= R.laps && game.ev.mode !== 'elim') { if (game.ev.mode === 'time') this.msg(fmtTime(e.v), rec ? 'good' : '', rec ? '自己ベスト更新' : ''); return; } const last = e.n === R.laps - 1 && game.ev.mode !== 'elim' && R.laps > 1; this.msg(last ? '最終ラップ' : `${e.n + 1} 周目`, rec && game.ev.mode === 'time' ? 'good' : '', `${fmtTime(e.v)}${rec && game.ev.mode === 'time' ? ' 自己ベスト' : ''}`); },
+  lap(e, rec) { const R = game.R; if (e.n >= R.laps && game.ev.mode !== 'elim') { if (game.ev.mode === 'time') this.msg(fmtTime(e.v), rec ? 'good' : '', rec ? (game.ev.chal ? '相手のタイムを更新' : '自己ベスト更新') : ''); return; } const last = e.n === R.laps - 1 && game.ev.mode !== 'elim' && R.laps > 1; this.msg(last ? '最終ラップ' : `${e.n + 1} 周目`, rec && game.ev.mode === 'time' ? 'good' : '', `${fmtTime(e.v)}${rec && game.ev.mode === 'time' ? (game.ev.chal ? ' 相手を上回った' : ' 自己ベスト') : ''}`); },
   pos(e) { if (e.up) this.msg(`${e.v} 位に浮上`, 'good'); else this.msg(`${e.v} 位に後退`, 'bad'); }, drift(v) { this.drv = v; this.drT = 1.3; }, finish(p, good) { this.ledQ = []; this.ledT = 0; this.msg(game.ev.mode === 'time' || game.ev.mode === 'drift' ? 'フィニッシュ' : game.R.player.out ? `${p} 位で脱落` : `${p} 位でゴール`, good ? 'good' : ''); this.el.coach.classList.remove('on'); $('#hud').classList.remove('co'); }, rewinding(on) { this.el.fade.classList.toggle('on', on); if (on) this.msg('巻き戻し'); },
   set(k, v, f) { if (this.hc[k] !== v) { this.hc[k] = v; f(v); } },
-  frame(dt) { if (this.cur !== 'hud' || !game.R) return; this.ht = (this.ht || 0) + dt; this.tick(dt); if (this.ht > 0.045) { this.hud(this.ht); this.ht = 0; } },
+  frame(dt) { if (this.tw) this.tiltFrame(); if (this.cur === 'replay' && game.rs) { const s = $('#rp-s'); if (document.activeElement !== s || !s.matches(':active')) s.value = game.rs.t / game.rs.end; } if (this.cur === 'hud' && opt.ctl === 'tilt') this.el.tg.style.transform = `translateX(${(game.input.tilt.steer(opt) * 100).toFixed(1)}px)`; if (this.cur !== 'hud' || !game.R) return; this.ht = (this.ht || 0) + dt; this.tick(dt); if (this.ht > 0.045) { this.hud(this.ht); this.ht = 0; } },
   tick(dt) { // LEDの順次表示
     if (this.ledT > 0) { this.ledT -= dt; if (this.ledT <= 0.12) this.el.led.classList.remove('on'); } else if (this.ledQ.length) { const [t, k, s] = this.ledQ.shift(); this.el.led.className = 'on ' + k; this.el.led.innerHTML = esc(t) + (s ? `<small>${esc(s)}</small>` : ''); this.ledT = this.ledQ.length ? 1.1 : 1.75; }
   },
@@ -2453,30 +2642,31 @@ const ui = {
     this.set('spd', kmh, v => (E.spd.textContent = v)); this.set('gear', game.state === 'grid' || game.state === 'intro' ? 'N' : P.gear + 1, v => (E.gear.textContent = v)); this.set('rev', Math.round(P.rpm / REDLINE * 60), v => (E.rev.style.transform = `scaleX(${v / 60})`)); this.set('bst', Math.round(P.boost * 60), v => { E.bst.style.setProperty('--b', v / 60); E.bst.classList.toggle('rdy', v > 12); });
     const n = ev.mode === 'elim' ? Math.max(R.pos, R.cars.filter(c => !c.out).length) : R.cars.length, lap = clamp(P.lap + 1, 1, R.laps);
     this.set('pos', ev.n ? `${R.pos}|${n}|${lap}` : `x${lap}`, () => { const lt = ev.mode === 'elim' ? '' : `${lap} / ${R.laps} 周`; E.pos.innerHTML = ev.n ? `<b class="n">${R.pos}</b><span class="n">/ ${n}</span><small>${lt}</small>` : `<b class="n" style="font-size:44px">${lap}</b><span class="n">/ ${R.laps}</span><small>周回</small>`; });
-    let a, b = '', c = ''; if (ev.mode === 'time') { a = fmtTime(P.lap < 0 ? 0 : P.lapT).slice(0, -1); b = `自己 ${fmtTime(save.best[game.gk])}`; if (game.ghostV?.root.visible && P.lap >= 0 && game.gGap != null) c = `<small class="${game.gGap >= 0 ? 'g' : 'b'}">ゴースト ${game.gGap >= 0 ? '−' : '+'}${Math.abs(game.gGap).toFixed(1)}</small>`; else c = `<small>金 ${fmtTime(game.targets[0])}</small>`; } else if (ev.mode === 'drift') { const v = P.driftTotal + (P._ds || 0), t = game.targets, k = v >= t[0] ? 3 : v >= t[1] ? 2 : v >= t[2] ? 1 : 0; a = fmtNum(v) + ' 点'; b = k === 3 ? '最高評価に到達' : `次の星まで ${fmtNum(t[2 - k] - v)}`; } else if (ev.mode === 'elim') { a = Math.max(0, ev.every - R.elimT).toFixed(1) + ' 秒'; b = '次の脱落まで'; } else { a = fmtTime(R.time).slice(0, -2); const i = R.order.indexOf(P), o = R.order[i ? i - 1 : 1]; if (o) { const g = Math.abs(o.prog - P.prog) / Math.max(14, P.vx); b = g < 99 ? `${i ? '前' : '後ろ'}と ${g.toFixed(1)} 秒` : ''; } }
+    let a, b = '', c = ''; if (ev.mode === 'time') { a = fmtTime(P.lap < 0 ? 0 : P.lapT).slice(0, -1); b = ev.chal ? `相手 ${fmtTime(ev.chal.t)}` : `自己 ${fmtTime(save.best[game.gk])}`; if (game.ghostV?.root.visible && P.lap >= 0 && game.gGap != null) c = `<small class="${game.gGap >= 0 ? 'g' : 'b'}">ゴースト ${game.gGap >= 0 ? '−' : '+'}${Math.abs(game.gGap).toFixed(1)}</small>`; else c = `<small>金 ${fmtTime(game.targets[0])}</small>`; } else if (ev.mode === 'drift') { const v = P.driftTotal + (P._ds || 0), t = game.targets, k = v >= t[0] ? 3 : v >= t[1] ? 2 : v >= t[2] ? 1 : 0; a = fmtNum(v) + ' 点'; b = k === 3 ? '最高評価に到達' : `次の星まで ${fmtNum(t[2 - k] - v)}`; } else if (ev.mode === 'elim') { a = Math.max(0, ev.every - R.elimT).toFixed(1) + ' 秒'; b = '次の脱落まで'; } else { a = fmtTime(R.time).slice(0, -2); const i = R.order.indexOf(P), o = R.order[i ? i - 1 : 1]; if (o) { const g = Math.abs(o.prog - P.prog) / Math.max(14, P.vx); b = g < 99 ? `${i ? '前' : '後ろ'}と ${g.toFixed(1)} 秒` : ''; } }
     this.set('tm', a + b + c, () => (E.tm.innerHTML = `<b>${a}</b><small>${b}</small>${c}`));
     this.set('rw', game.rewinds, v => { $('.n', E.rw).textContent = v; E.rw.classList.toggle('no', !v); }); this.set('wrong', P.wrongT > 1.2, v => E.wrong.classList.toggle('on', v));
     // 次のコーナー標識
     let cn = null; if (game.state === 'run') { const look = 34 + P.vx * 2.6; for (const q of T.corners) { const m = mod(q.i0 - P.idx, T.N) * T.ds; if (m < look && m > 4 && (!cn || m < cn.m)) cn = { q, m }; } } this.set('cn', cn ? T.corners.indexOf(cn.q) : -1, v => { E.corner.classList.toggle('on', v >= 0); if (v >= 0) E.corner.firstElementChild.innerHTML = cornerSVG(T.corners[v].dir, T.corners[v].sev); }); if (cn) this.set('cm', Math.round(cn.m / 10) * 10, v => (E.corner.lastElementChild.textContent = v + ' m'));
     if (P.drift && P.driftTime > 0.25) { this.set('dr', 1, () => E.drf.classList.add('on')); this.set('drv', Math.round(P.driftScore / 10) * 10, v => { E.drf.firstElementChild.textContent = fmtNum(v); E.drf.lastElementChild.textContent = `ドリフト ${Math.round(Math.abs(P.beta) * 57)}°`; }); } else if (this.drT > 0) { this.drT -= dt; this.set('dr', 2, () => E.drf.classList.add('on')); this.set('drv', -this.drv, () => { E.drf.firstElementChild.textContent = '+' + fmtNum(this.drv); E.drf.lastElementChild.textContent = this.drv > 1800 ? '見事なドリフト' : this.drv > 700 ? 'ナイスドリフト' : 'ドリフト'; }); } else this.set('dr', 0, () => E.drf.classList.remove('on'));
     { const g = E.map.getContext('2d'), o = this.mo; g.clearRect(0, 0, 192, 192); g.drawImage(this.mapBase, 0, 0); const dot = (x, z, r, col) => { g.beginPath(); g.arc(96 + (x - o.cx) * o.s * 1.38, 96 + (z - o.cz) * o.s * 1.38, r, 0, 7); g.fillStyle = col; g.fill(); }; for (const q of R.cars) if (q !== P && !q.out) dot(q.x, q.z, 6, q.boss ? '#ffc400' : '#9fb4cc'); dot(P.x, P.z, 10.5, '#fff'); dot(P.x, P.z, 7.5, '#d7261b'); }
+    { let l = 0, r = 0; if (game.state === 'run') for (const c of R.cars) if (c !== P && !c.out) { const g = c.prog - P.prog; if (g > -13 && g < 1.5) { const s = c.d - P.d, k = 1 + (g > -5) ; if (Math.abs(s) > 0.8) s < 0 ? (l = Math.max(l, k)) : (r = Math.max(r, k)); } } this.set('nl', l, v => (E.nrl.className = 'nr k' + v)); this.set('nr', r, v => (E.nrr.className = 'nr k' + v)); } // すぐ後ろや真横の車を左右の端に示す
     this.coach(dt);
   },
   coach(dt) { // 初回レースの手引き
     if (this.coachI < 0 || game.state !== 'run') { if (this.coachI < 0 || game.state === 'fin') this.el.coach.classList.remove('on'); return; } const I = game.input, P = game.R.player, kb = !matchMedia('(pointer:coarse)').matches, S = [
-      [kb ? '←→キーで曲がる' : opt.ctl === 'slide' ? `${opt.swap ? '右' : '左'}の親指をすべらせて曲がる` : '左右のボタンで曲がる', 'アクセルは自動。路面の矢印が最速ライン。', () => Math.abs(game.inp.steer) > 0.25, 0],
-      [kb ? '↓キーでブレーキ' : '赤い標識がブレーキ', '矢印が黄や赤なら、曲がる前に踏む。', () => game.inp.brk > 0.3, 5], [kb ? '曲がりながら↓を短く押す' : '曲がりながらブレーキを短くトン', '後輪がすべってドリフト。ブーストも溜まります。', () => P.drift, 5], [kb ? 'Shiftキーでブースト' : '青い標識でブースト', '直線で使うと効果的。前の車の真後ろでも少し溜まります。', () => P.boosting, 4]];
+      [kb ? '←→キーで曲がる' : opt.ctl === 'tilt' ? '端末をハンドルのように傾けて曲がる' : opt.ctl === 'slide' ? `${opt.swap ? '右' : '左'}の親指をすべらせて曲がる` : '左右のボタンで曲がる', 'アクセルは自動。路面の矢印が最速ライン。', () => Math.abs(game.inp.steer) > 0.25, 0],
+      [kb ? '↓キーでブレーキ' : opt.ctl === 'tilt' ? `画面の${opt.swap ? '右' : '左'}半分がブレーキ` : '赤い標識がブレーキ', '矢印が黄や赤なら、曲がる前に踏む。', () => game.inp.brk > 0.3, 5], [kb ? '曲がりながら↓を短く押す' : '曲がりながらブレーキを短くトン', '後輪がすべってドリフト。ブーストも溜まります。', () => P.drift, 5], [kb ? 'Shiftキーでブースト' : opt.ctl === 'tilt' && opt.accel ? `画面の${opt.swap ? '左' : '右'}半分がブースト` : '青い標識でブースト', '直線で使うと効果的。前の車の真後ろでも少し溜まります。', () => P.boosting, 4]];
     this.coachT += dt; const s = S[this.coachI]; if (!s) { this.coachI = -1; save.seen.tut = 1; Store.save(save); this.el.coach.classList.remove('on'); return; } if (this.coachT < 0.9) return; if (!this.cs) { this.cs = 1; this.csT = 0; this.cok = false; this.el.coach.innerHTML = `<b>${s[0]}</b><span>${s[1]}</span>`; this.el.coach.classList.add('on'); $('#hud').classList.add('co'); } this.csT += dt; if (s[2]()) this.cok = true; if ((this.cok && this.csT > 2.2) || this.csT > 11) { this.cs = 0; this.coachT = this.cok ? -s[3] * 0.3 : 0; this.coachI++; this.el.coach.classList.remove('on'); $('#hud').classList.remove('co'); }
   },
 
   // ── 結果
   results(r) {
-    const e = r.ev, el = $('#res'), solo = e.mode === 'time' || e.mode === 'drift'; $$('.scr').forEach(s => s.classList.remove('on')); this.cur = 'res'; const head = e.mode === 'time' ? `<span>ベストラップ<br><span class="n" style="font-size:34px;line-height:1">${fmtTime(r.P.best)}</span>${r.newRec ? '<br>自己ベスト更新' : ''}</span>` : e.mode === 'drift' ? `<span>合計<br><span class="n" style="font-size:38px;line-height:1">${fmtNum(r.P.driftTotal)}</span> 点</span>` : `<b class="n">${r.place}</b><span>位<br>${r.place === 1 ? '優勝' : r.stars ? '入賞' : r.P.out ? '脱落' : '完走'}</span>`;
+    this.lastRes = r; const e = r.ev, el = $('#res'), solo = e.mode === 'time' || e.mode === 'drift'; $$('.scr').forEach(s => s.classList.remove('on')); this.cur = 'res'; const head = e.mode === 'time' ? `<span>ベストラップ<br><span class="n" style="font-size:34px;line-height:1">${fmtTime(r.P.best)}</span>${e.chal ? (r.P.best < e.chal.t ? `<br>${(e.chal.t - r.P.best).toFixed(2)} 秒差で勝利` : `<br>あと ${(r.P.best - e.chal.t).toFixed(2)} 秒`) : r.newRec ? '<br>自己ベスト更新' : ''}</span>` : e.mode === 'drift' ? `<span>合計<br><span class="n" style="font-size:38px;line-height:1">${fmtNum(r.P.driftTotal)}</span> 点</span>` : `<b class="n">${r.place}</b><span>位<br>${r.place === 1 ? '優勝' : r.stars ? '入賞' : r.P.out ? '脱落' : '完走'}</span>`;
     const free = e.free && e.mode === 'race', un = r.unlocked && TRACKS.find(t => t.id === r.unlocked.track);
     el.innerHTML = `<div class="rk sign">${head}</div><div class="low">${free ? '' : `<div class="bigst">${[0, 1, 2].map(i => star(i < r.stars).replace('class="star', `style="animation-delay:${0.35 + i * 0.28}s" class="star`)).join('')}</div>`}
     ${e.boss ? `<div class="quote" style="margin:8px 0"><small>${e.boss.title}${e.boss.name}</small>「${r.place === 1 ? e.boss.win : e.boss.lose}」</div>` : ''}${un ? `<div class="sign unl">${shield(un.no, 50)}<div><b>${esc(r.unlocked.name)} が開通</b><span>${esc(un.place)}</span></div></div>` : ''}
     <div class="rows">${r.rows.map(q => `<div><span>${esc(q[0])}</span><span class="n">¥${fmtNum(q[1])}</span></div>`).join('')}<div class="tt"><span>獲得賞金</span><span class="n" id="sum">¥0</span></div></div>
-    <div class="acts">${!e.free && !e.daily && r.next && r.stars ? `<button class="go" data-a="nexte:${r.next.id}">次の種目へ</button><button class="sub" data-a="retry">もう一度</button><button class="sub" data-a="quit">ホームへ</button>` : `<button class="go" data-a="retry">もう一度走る</button><button class="sub" data-a="togarage">ガレージ</button><button class="sub" data-a="quit">ホームへ</button>`}</div>
+    <div class="acts">${!e.free && !e.daily && r.next && r.stars ? `<button class="go" data-a="nexte:${r.next.id}">次の種目へ</button><button class="sub" data-a="retry">もう一度</button><button class="sub" data-a="replay">リプレイ</button><button class="sub" data-a="share">${e.mode === 'time' && game.bestLap ? '挑戦状を送る' : '結果を共有'}</button><button class="sub" data-a="quit">ホームへ</button>` : `<button class="go" data-a="retry">もう一度走る</button><button class="sub" data-a="togarage">ガレージ</button><button class="sub" data-a="replay">リプレイ</button><button class="sub" data-a="share">${e.mode === 'time' && game.bestLap ? '挑戦状を送る' : '結果を共有'}</button><button class="sub" data-a="quit">ホームへ</button>`}</div>
     ${solo ? `<table class="ord">${e.mode === 'time' ? r.P.laps.map((t, i) => `<tr class="${t === r.P.best ? 'me' : ''}"><td>${i + 1} 周目</td><td class="n">${fmtTime(t)}</td></tr>`).join('') + ['金', '銀', '銅'].map((m, i) => `<tr><td>${m}の目標</td><td class="n">${fmtTime(r.targets[i])}</td></tr>`).join('') : `<tr><td>最長の一回</td><td class="n">${fmtNum(r.P.driftBest)} 点</td></tr>` + r.targets.map((v, i) => `<tr><td>星 ${3 - i} つの目標</td><td class="n">${fmtNum(v)} 点</td></tr>`).join('')}</table>` : ''}
     ${solo ? '' : `<table class="ord">${r.order.map(o => `<tr class="${o.me ? 'me' : ''}"><td class="n">${o.i}</td><td>${esc(o.n)}</td><td>${esc(o.car)}</td><td class="n">${o.out ? '脱落' : o.t ? fmtTime(o.t) : '走行中'}</td></tr>`).join('')}</table>`}</div>`;
     el.classList.add('on'); [0, 1, 2].forEach(i => i < r.stars && !free && setTimeout(() => game.audio.play('star', 1 + i * 0.2), 450 + i * 280)); const t0 = performance.now(), sm = $('#sum'), run = () => { const u = clamp((performance.now() - t0 - 500) / 900, 0, 1); if (!sm.isConnected) return; sm.textContent = '¥' + fmtNum(r.sum * (1 - (1 - u) ** 3)); if (u < 1) requestAnimationFrame(run); }; run();
@@ -2491,9 +2681,10 @@ async function boot() {
   ui.init(); prog(0.12, '標識を立てています');
   const words = TRACKS.map(t => t.name).join('') + '国道潮見岬灯台入口港町次信号右城下第一コーナーこの先頂上標高九十折り急カーブ連続高原路面凍結注意スキー場有明臨海副都心大井羽田方面出口トンネル楓隧道シェルター湾岸峠コーラーメン八タイヤホテル夜景カラオケ整備二十四時桜坂鳥居';
   await Promise.race([Promise.all([document.fonts.load('800 40px "M PLUS 1p"', words), document.fonts.load('900 40px Overpass', '0123456789')]).catch(() => {}), new Promise(r => setTimeout(r, 2600))]);
-  const nx = nextEvent(save); await game.loadTrack(nx ? nx.track : 'maple', nx ? nx.rev : false, (p, t) => prog(0.15 + p * 0.85, t)); game.snapCam = true; game.showcase(save.cur, save.cars[save.cur].color); await game.warm(); ui.layout(); ui.home(); prog(1, '開通しました'); setTimeout(() => $('#boot').classList.add('off'), 180);
+  const nx = nextEvent(save); await game.loadTrack(nx ? nx.track : 'maple', nx ? nx.rev : false, (p, t) => prog(0.15 + p * 0.85, t)); game.snapCam = true; game.showcase(save.cur, save.cars[save.cur].color); await game.warm(); ui.layout(); game.input.tilt.prep(); ui.home(); const chal = () => { const c = Challenge.parse((location.hash.match(/^#c=([\w-]+)$/) || [])[1] || ''); if (c && !game.R) { try { history.replaceState(null, '', location.pathname + location.search); } catch {} ui.openEvent(Challenge.event(c)); } }; chal(); addEventListener('hashchange', chal); prog(1, '開通しました'); setTimeout(() => $('#boot').classList.add('off'), 180);
 }
 boot().catch(e => { console.error(e); ui.fatal('起動できませんでした', 'ページを読み込み直してください。'); });
+if (document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})), document.readyState === 'complete' && navigator.serviceWorker.register('sw.js').catch(() => {});
 
 </script>
 </body>

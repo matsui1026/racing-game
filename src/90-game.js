@@ -1,7 +1,7 @@
 // ───────── 入力 ─────────
 class Input {
   constructor(el) {
-    this.k = {}; this.steerT = 0; this.brkT = false; this.bstT = false; this.gasT = false; this.btn = { l: false, r: false }; this.kb = 0; this.used = {}; this.pressed = new Set(); this.on = {};
+    this.k = {}; this.steerT = 0; this.brkT = false; this.bstT = false; this.gasT = false; this.btn = { l: false, r: false }; this.kb = 0; this.used = {}; this.pressed = new Set(); this.on = {}; this.tilt = new Tilt();
     addEventListener('keydown', e => { if (e.repeat) return; this.k[e.code] = true; this.on.key?.(e); if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && game?.racing) e.preventDefault(); });
     addEventListener('keyup', e => (this.k[e.code] = false)); addEventListener('blur', () => { this.k = {}; });
     this.el = el; this.ptr = new Map();
@@ -9,7 +9,7 @@ class Input {
   read(dt, opt, out, V) {
     const K = this.k, r = (K.ArrowRight || K.KeyD || this.btn.r ? 1 : 0) - (K.ArrowLeft || K.KeyA || this.btn.l ? 1 : 0);
     this.kb = r ? clamp(this.kb + r * dt * (r * this.kb < 0 ? 9 : 4.2 - Math.min(1.6, V * 0.022)), -1, 1) : damp(this.kb, 0, 12, dt); if (Math.abs(this.kb) < 0.01) this.kb = 0;
-    let st = this.kb + this.steerT, gas = K.ArrowUp || K.KeyW || this.gasT ? 1 : 0, brk = K.ArrowDown || K.KeyS || this.brkT ? 1 : 0, bst = K.ShiftLeft || K.ShiftRight || K.KeyX || this.bstT, hand = !!K.Space;
+    let st = this.kb + this.steerT + (opt.ctl === 'tilt' ? this.tilt.steer(opt) : 0), gas = K.ArrowUp || K.KeyW || this.gasT ? 1 : 0, brk = K.ArrowDown || K.KeyS || this.brkT ? 1 : 0, bst = K.ShiftLeft || K.ShiftRight || K.KeyX || this.bstT, hand = !!K.Space;
     const gp = navigator.getGamepads?.()?.[0]; if (gp?.connected) { const x = gp.axes[0] || 0; if (Math.abs(x) > 0.08) st += Math.sign(x) * Math.pow((Math.abs(x) - 0.08) / 0.92, 1.4); gas = Math.max(gas, gp.buttons[7]?.value || 0, gp.buttons[0]?.pressed ? 1 : 0); brk = Math.max(brk, gp.buttons[6]?.value || 0); bst = bst || gp.buttons[2]?.pressed || gp.buttons[5]?.pressed; hand = hand || gp.buttons[1]?.pressed; }
     out.steer = clamp(st, -1, 1); out.brk = brk; out.thr = opt.accel ? (brk > 0.3 && !hand ? 0 : 1) : gas; out.boost = !!bst; out.hand = hand; return out;
   }
@@ -81,25 +81,25 @@ class Game {
 
   // ── レース準備
   async startEvent(ev, prog) {
-    await this.loadTrack(ev.track, ev.rev, prog); const s = this.save, T = this.T, d = DIFFS[s.opt.diff], spec = ev.loan ? carSpec(CARS.find(c => c.id === ev.loan), { engine: 1, tire: 1, brake: 1, boost: 1 }) : carOf(s), rng = makeRng((ev.lv + 1) * 97 + s.races), names = RIVALS.slice().sort(() => rng() - 0.5), rivals = [];
+    await this.loadTrack(ev.track, ev.rev, prog); const s = this.save, T = this.T, d = DIFFS[s.opt.diff], spec = ev.loan ? loanSpec(ev) : carOf(s), rng = makeRng((ev.lv + 1) * 97 + s.races), names = RIVALS.slice().sort(() => rng() - 0.5), rivals = [];
     for (let k = 0; k < (ev.n || 0); k++) { const id = ev.tier[k % ev.tier.length], u = ev.up, sp = carSpec(CARS.find(c => c.id === id), { engine: u, tire: u, brake: u, boost: u }); rivals.push({ spec: sp, skill: ev.boss ? ev.sk + d.skill : ev.sk + d.skill + (0.022 - 0.044 * k / Math.max(1, ev.n - 1)), name: ev.boss ? ev.boss.name : names[k], boss: !!ev.boss, color: ev.boss ? ev.boss.color : PAINTS[(k * 5 + ev.lv * 3 + 2) % PAINTS.length] }); }
     if (ev.free && ev.mode === 'race') for (const r of rivals) { r.spec = { ...r.spec, ...pickPerf(spec, 0.97 + rng() * 0.05), id: r.spec.id, drive: r.spec.drive }; }
     this.ev = ev; const R = (this.R = makeRace({ T, mode: ev.mode, laps: ev.laps, playerSpec: spec, rivals, assist: { steer: d.steer, brake: d.brake }, gridPos: ev.boss ? 1 : ev.mode === 'elim' ? 3 : ev.n, catchup: ev.mode === 'time' ? 0 : d.catchup, elimEvery: ev.every, seed: s.races + 3 }));
-    this.targets = ev.mode === 'time' ? timeTargets(T, spec) : ev.mode === 'drift' ? driftTargets(T) : null; R.player.maxGear = 6; R.player.spec.id = spec.id;
+    this.targets = ev.chal ? [ev.chal.t, ev.chal.t * 1.03, ev.chal.t * 1.1] : ev.mode === 'time' ? timeTargets(T, spec) : ev.mode === 'drift' ? driftTargets(T) : null; R.player.maxGear = 6; R.player.spec.id = spec.id;
     this.clearCars(); for (const c of R.cars) { const v = new CarVisual(c.spec.id, c === R.player ? (ev.loan ? CARS.find(q => q.id === ev.loan).color : s.cars[s.cur].color) : c.color, c === R.player ? this.Q : { ...this.Q, clear: false }); v.c = c; this.scene.add(v.root); this.cars.push(v); c.vis = v; }
-    this.gk = ev.track + (ev.rev ? '_r' : ''); this.ghost = ev.mode === 'time' ? Store.ghost(this.gk) : null; if (this.ghost && CARS.some(c => c.id === this.ghost.car)) { const v = (this.ghostV = new CarVisual(this.ghost.car, '#8fd0ff', { ...QUAL.low, shadow: 1, clear: false })); v.root.traverse(m => { if (m.isMesh) { m.castShadow = false; m.material = v.gm = v.gm || new THREE.MeshBasicMaterial({ color: '#7cc8ff', transparent: true, opacity: 0.26, depthWrite: false }); } }); v.root.visible = false; this.scene.add(v.root); }
+    this.gk = ev.track + (ev.rev ? '_r' : ''); this.bestLap = null; this.recReset(); this.ghost = ev.chal ? Challenge.ghost(T, ev.chal) : ev.mode === 'time' ? Store.ghost(this.gk) : null; if (this.ghost && CARS.some(c => c.id === this.ghost.car)) { const v = (this.ghostV = new CarVisual(this.ghost.car, '#8fd0ff', { ...QUAL.low, shadow: 1, clear: false })); v.root.traverse(m => { if (m.isMesh) { m.castShadow = false; m.material = v.gm = v.gm || new THREE.MeshBasicMaterial({ color: '#7cc8ff', transparent: true, opacity: 0.26, depthWrite: false }); } }); v.root.visible = false; this.scene.add(v.root); }
     this.skids.clear(); this.smoke.clear(); this.spark.clear(); this.hist = []; this.histT = 0; this.rewinds = ev.mode === 'time' ? 0 : s.opt.diff === 'pro' ? 1 : 3; this.acc = 0; this.ts = 1; this.state = 'intro'; this.introT = 0; this.cdT = 0; this.cd = 4; this.paused = false; this.input.reset(); this.rocket = null; this.shot = 'race'; this.finT = 0; this.driveT = 0; prog?.(0.95, '最終確認'); await this.warm();
     this.audio.setTrack(ev.track); this.audio.duck(0.55); this.audio.startEngine(spec.id); ui.raceStart(ev, R);
   }
   beginCountdown() { if (this.state !== 'intro') return; this.state = 'grid'; this.cdT = 0; this.cd = 4; this.snapCam = true; ui.introEnd(); }
   doRewind() {
-    if (this.state !== 'run' || this.rewinds <= 0 || this.hist.length < 12 || this.R.player.done) { this.audio.play('no'); return; } this.rewinds--; this.state = 'rewind'; this.rwN = Math.min(this.hist.length - 1, 38); this.rwT = 0; this.audio.play('rewind'); ui.rewinding(true);
+    if (this.state !== 'run' || this.rewinds <= 0 || this.hist.length < 12 || this.R.player.done) { this.audio.play('no'); return; } this.rewinds--; this.state = 'rewind'; this.rwN = Math.min(this.hist.length - 1, 38); this.recCut(this.R.time - this.hist[this.hist.length - 1 - this.rwN].time); this.rwT = 0; this.audio.play('rewind'); ui.rewinding(true);
   }
   endRace() { this.audio.stopEngine(); this.audio.duck(1); this.state = 'menu'; this.R = null; this.clearCars(); }
 
   frame(now) {
     const raw = Math.min(100, now - this.last); this.last = now; const dt = Math.min(0.05, raw / 1000); if (!this.world || this.busy) return; if (!document.hidden) this.adapt(raw);
-    if (!this.paused) { this.time += dt; if (this.R) this.tickRace(dt); else if (this.show) { this.showT += dt; this.cars[0]?.sync(this.show, this.T, dt); this.menuCam(dt); } { const f = this.R ? this.R.player : this.show; this.world.update(dt, this.time, this.cam.position, f?.idx, this.shot === 'race' || !f ? 1 : Math.cos(wrapPi(Math.atan2(this.cl.x - this.cam.position.x, this.cl.z - this.cam.position.z) - this.T.psi[f.idx]))); } this.smoke.update(dt); this.spark.update(dt); }
+    if (!this.paused) { this.time += dt; this.input.tilt.step(dt); if (this.state === 'replay') this.tickReplay(dt); else if (this.R) this.tickRace(dt); else if (this.show) { this.showT += dt; this.cars[0]?.sync(this.show, this.T, dt); this.menuCam(dt); } { const f = this.R ? this.R.player : this.show; this.world.update(dt, this.time, this.cam.position, f?.idx, this.shot === 'race' || !f ? 1 : Math.cos(wrapPi(Math.atan2(this.cl.x - this.cam.position.x, this.cl.z - this.cam.position.z) - this.T.psi[f.idx]))); } this.smoke.update(dt); this.spark.update(dt); }
     this.lightsUpdate(); if (this.wx) { const v = this.R?.player, f = v ? v.vx : 0; this.rv = this.rv || new V3(); if (v) this.rv.set(Math.sin(v.psi) * f, 0, Math.cos(v.psi) * f); else this.rv.set(0, 0, 0); this.wx.mesh.visible = !(v && this.T.tunnel[v.idx]); this.wx.set(this.time, this.cam.position, this.rv); }
     this.r.info.reset(); if (this.post && this.post.main) this.post.render(this.scene, this.cam, this.th, this.R && this.state === 'run' ? clamp((this.R.player.vx - 34) / 60, 0, 0.7) * 0.05 + (this.R.player.boosting ? 0.07 : 0) : 0); else { this.r.setRenderTarget(null); this.r.render(this.scene, this.cam); }
     if (this.cube) this.cubeStep(); else carLight.uCubeI.value = damp(carLight.uCubeI.value, 0, 3, dt);
@@ -122,7 +122,7 @@ class Game {
     const R = this.R, P = R.player, T = this.T;
     if (this.state === 'intro') { this.introT += dt; if (this.introT > 4.6) this.beginCountdown(); }
     if (this.state === 'grid') {
-      this.cdT += dt; const n = 4 - Math.floor(this.cdT / 0.85 + 0.35); this.input.read(dt, this.save.opt, this.inp, 0); P.rpm = damp(P.rpm, 3200 + 2600 * (0.5 + 0.5 * Math.sin(this.time * 9)), 8, dt); P.thr = 0.6; if (this.inp.boost && !this.pb) this.rocket = this.cdT; this.pb = this.inp.boost;
+      this.cdT += dt; const n = 4 - Math.floor(this.cdT / 0.85 + 0.35); this.input.read(dt, this.save.opt, this.inp, 0); if (this.save.opt.ctl === 'tilt') this.input.tilt.settle(dt); P.rpm = damp(P.rpm, 3200 + 2600 * (0.5 + 0.5 * Math.sin(this.time * 9)), 8, dt); P.thr = 0.6; if (this.inp.boost && !this.pb) this.rocket = this.cdT; this.pb = this.inp.boost;
       if (n < this.cd && n > 0) { this.cd = n; ui.count(n); this.audio.play('count'); } if (n <= 0) { this.state = 'run'; R.state = 'run'; this.goT = this.time; ui.count(0); this.audio.play('go'); this.audio.duck(1); this.vib(40); if (this.rocket != null && this.cdT - this.rocket < 0.32) this.rocketStart(); }
     }
     if (this.state === 'rewind') {
@@ -130,7 +130,7 @@ class Game {
     }
     if (this.state === 'run' || this.state === 'fin') {
       this.ts = damp(this.ts, this.state === 'fin' && this.finT < 1.1 ? 0.35 : 1, 3, dt); this.input.read(dt, this.save.opt, this.inp, P.vx); if (this.state === 'run' && this.inp.boost && !this.pb && this.time - this.goT < 0.28 && !this.rkt) this.rocketStart(); if (this.inp.boost && !this.pb && P.boost > 0.02 && this.state === 'run') { this.audio.play('boost'); this.vib(25); } this.pb = this.inp.boost;
-      this.acc += dt * this.ts; let n = 0; while (this.acc >= DT && n++ < 14) { this.acc -= DT; stepRace(R, this.inp, DT); this.driveT += DT; }
+      this.acc += dt * this.ts; let n = 0; while (this.acc >= DT && n++ < 14) { this.acc -= DT; stepRace(R, this.inp, DT); this.recStep(R); this.driveT += DT; }
       if (this.state === 'run') { this.histT += dt * this.ts; if (this.histT > 0.1) { this.histT = 0; this.hist.push(snapRace(R)); if (this.hist.length > 90) this.hist.shift(); } if (this.ev.mode === 'time') { this.gT = (this.gT || 0) + dt * this.ts; if (this.gT > 0.1) { this.gT = 0; R.ghostRec.push(Math.round(P.lapT * 100), Math.round(P.x * 20), Math.round(P.z * 20), Math.round(P.psi * 500)); } } }
       this.events(R);
       if (this.state === 'fin') { this.finT += dt; if (this.finT > 2.9 && !this.shown) { this.shown = true; ui.results(this.finish()); } }
@@ -138,13 +138,13 @@ class Game {
     const lead = this.state === 'run' || this.state === 'fin' ? this.acc : 0; this.sv = []; if (lead) for (const c of R.cars) { this.sv.push([c, c.x, c.y, c.z, c.psi]); const fs = Math.sin(c.psi), fc = Math.cos(c.psi), dx = (fs * c.vx - fc * c.vy) * lead, dz = (fc * c.vx + fs * c.vy) * lead; if (!c.air) c.y += (dx * T.tx[c.idx] + dz * T.tz[c.idx]) * T.grade[c.idx]; c.x += dx; c.z += dz; c.psi -= (c.r || 0) * lead; } // 物理の刻みの端数を補い、車もカメラも同じ時刻で描く
     for (const v of this.cars) { const c = v.c; if (c.gone) { v.root.visible = false; continue; } v.root.visible = true; v.sync(c, T, dt); this.carFx(c, dt); }
     this.ghostUpdate(P, dt); if (this.save.opt.line && !P.done && this.state !== 'intro') { this.lineA.mesh.visible = true; this.lineA.update(P, T, P.prof); } else this.lineA.mesh.visible = false;
-    this.raceCam(dt); let nr = null, nd = 40; for (const c of R.cars) if (c !== P && !c.gone) { const dx = c.x - P.x, dz = c.z - P.z, d = Math.hypot(dx, dz); if (d < nd) { nd = d; nr = { dist: d, rpm: c.rpm, rel: (P.vx - c.vx) * (c.prog > P.prog ? 1 : -1) * 3, side: -(dx * Math.cos(P.psi) - dz * Math.sin(P.psi)) }; } } this.audio.update(P, T, nr);
+    this.raceCam(dt); if (this.save.opt.ctl === 'tilt' && this.save.opt.level && this.state !== 'intro' && this.state !== 'fin') { this.cam.rotation.z -= this.input.tilt.roll() * 0.8; this.cam.updateMatrixWorld(); } let nr = null, nd = 40; for (const c of R.cars) if (c !== P && !c.gone) { const dx = c.x - P.x, dz = c.z - P.z, d = Math.hypot(dx, dz); if (d < nd) { nd = d; nr = { dist: d, rpm: c.rpm, rel: (P.vx - c.vx) * (c.prog > P.prog ? 1 : -1) * 3, side: -(dx * Math.cos(P.psi) - dz * Math.sin(P.psi)) }; } } this.audio.update(P, T, nr);
   }
   rocketStart() { this.rkt = true; const P = this.R.player; P.vx += 6; P.boost = Math.min(1, P.boost + 0.15); ui.msg('ロケットスタート', 'good'); this.audio.play('boost'); this.shake = 0.35; setTimeout(() => (this.rkt = false), 1500); }
   vib(ms) { if (this.save.opt.vib) try { navigator.vibrate?.(ms); } catch {} }
   events(R) {
     const A = this.audio, P = R.player; for (const e of R.events.splice(0)) {
-      if (e.t === 'lap') { const k = this.gk, s = this.save, rec = s.best[k] == null || e.v < s.best[k]; ui.lap(e, rec); A.play('lap'); if (this.ev.mode === 'time' && !this.ev.loan) { if (rec) { s.best[k] = e.v; if (e.rec.length > 40) { this.ghost = { car: P.spec.id, t: e.v, d: e.rec.slice() }; Store.ghost(k, this.ghost); } Store.save(s); this.newRec = true; } } }
+      if (e.t === 'lap') { const k = this.gk, s = this.save, rec = s.best[k] == null || e.v < s.best[k]; if (this.ev.mode === 'time' && e.rec.length > 80 && (!this.bestLap || e.v < this.bestLap.t)) this.bestLap = { car: P.spec.id, up: this.ev.loan ? this.ev.loanUp || LOAN_UP : { ...s.cars[s.cur].up }, t: e.v, d: e.rec.slice() }; ui.lap(e, this.ev.chal ? e.v < this.ev.chal.t : rec); A.play('lap'); if (this.ev.mode === 'time' && !this.ev.loan) { if (rec) { s.best[k] = e.v; if (e.rec.length > 40) { this.ghost = { car: P.spec.id, up: { ...s.cars[s.cur].up }, t: e.v, d: e.rec.slice() }; Store.ghost(k, this.ghost); } Store.save(s); this.newRec = true; } } }
       else if (e.t === 'pos') { ui.pos(e); A.play(e.up ? 'up' : 'down'); } else if (e.t === 'bump') { A.play('hit', clamp(e.v / 9, 0.25, 1)); this.shake = Math.max(this.shake, clamp(e.v / 14, 0.1, 0.6)); this.vib(30); }
       else if (e.t === 'reset') { ui.msg('コースに復帰'); this.snapCam = true; this.skids.last.clear(); } else if (e.t === 'drift') { ui.drift(e.v); A.play('drift'); } else if (e.t === 'elim') { ui.msg(e.c === P ? '脱落' : `${e.c.name} 脱落`, e.c === P ? 'bad' : ''); A.play('down'); }
       else if (e.t === 'finish') { this.state = 'fin'; this.finT = 0; this.shown = false; this.finPlace = e.place; const good = this.ev.mode === 'time' || this.ev.mode === 'drift' || e.place <= (this.ev.boss ? 1 : 3); ui.finish(e.place, good); A.play(good ? 'win' : 'lose'); A.duck(0.5); this.vib(120); }
@@ -181,7 +181,7 @@ class Game {
   // ── カメラ
   apply(dt, fov, shiftX = 0, shiftY = 0) { const c = this.cam; this.fov = fov; c.fov = fov; if (shiftX || shiftY) c.setViewOffset(this.w, this.h, shiftX * this.w, shiftY * this.h, this.w, this.h); else c.clearViewOffset(); c.position.copy(this.cp); c.lookAt(this.cl); if (this.shake > 0.002) { const s = this.shake; c.position.x += (Math.random() - 0.5) * s * 0.3; c.position.y += (Math.random() - 0.5) * s * 0.3; c.rotation.z += (Math.random() - 0.5) * s * 0.03; this.shake = damp(this.shake, 0, 7, dt); } c.updateProjectionMatrix(); c.updateMatrixWorld(); }
   menuCam(dt) {
-    const c = this.show, g = this.shot === 'garage', t = this.showT, a0 = g ? 0.62 + Math.sin(t * 0.22) * 0.75 + (this.spin || 0) : 2.55 + Math.sin(t * 0.11) * 0.42 + (this.spin || 0), a = c.psi + a0, d = this.port ? clamp((g ? 4.500 : 4.7) / (0.976 * this.w / this.h), 6.500, 12) : g ? 7.4 : 6.6, h = g ? 1.35 : 1.15 + 0.25 * Math.sin(t * 0.16), k = this.ct ? 1 - Math.exp(-3.2 * dt) : 1; this.ct = 1; const p = new V3(c.x + Math.sin(a) * d, c.y + h, c.z + Math.cos(a) * d), l = new V3(c.x, c.y + 0.62, c.z);
+    const c = this.show, g = this.shot === 'garage', t = this.showT, a0 = g ? 0.62 + Math.sin(t * 0.22) * 0.75 + (this.spin || 0) : 2.55 + Math.sin(t * 0.11) * 0.42 + (this.spin || 0), a = c.psi + a0, d = this.port ? clamp((g ? 5.3 : 4.7) / (0.976 * this.w / this.h), 6.500, 13) : g ? 7.4 : 6.6, h = g ? 1.35 : 1.15 + 0.25 * Math.sin(t * 0.16), k = this.ct ? 1 - Math.exp(-3.2 * dt) : 1; this.ct = 1; const p = new V3(c.x + Math.sin(a) * d, c.y + h, c.z + Math.cos(a) * d), l = new V3(c.x, c.y + 0.62, c.z);
     this.cp.lerp(p, this.snapCam ? 1 : k); this.cl.lerp(l, this.snapCam ? 1 : k); this.snapCam = false; const sx = this.port ? 0 : g ? 0.235 : -0.18, sy = this.port ? (g ? 0.2 : 0.05) : 0.02; this.sx = damp(this.sx ?? sx, sx, 5, dt); this.sy = damp(this.sy ?? sy, sy, 5, dt); this.apply(dt, this.port ? 52 : 37, this.sx, this.sy); if (this.spin) this.spin = damp(this.spin, 0, this.dragging ? 0 : 0.6, dt);
   }
   raceCam(dt) {
