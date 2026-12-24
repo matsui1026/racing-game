@@ -1,18 +1,4 @@
 // ───────── 車両データと物理 ─────────
-const CARS = [
-  { id: 'hayate', name: 'ハヤテ 160', maker: '軽量FRクーペ', price: 0, mass: 1.0, power: 205, grip: 1.16, df: 0.0007, vmax: 58, brake: 0.95, drive: 'FR', drift: 1.12,
-    blurb: '素直で軽い、峠の教科書。', color: '#e9ebee' },
-  { id: 'mizuki', name: 'ミズキ RS', maker: 'ホットハッチ', price: 9000, mass: 1.05, power: 240, grip: 1.22, df: 0.0008, vmax: 60, brake: 1.0, drive: 'FF', drift: 0.88,
-    blurb: '前輪が引っぱる安定志向。雪にも強い。', color: '#ffc400' },
-  { id: 'kurogane', name: 'クロガネ 2000', maker: '旧車セダン改', price: 16000, mass: 1.15, power: 300, grip: 1.19, df: 0.0005, vmax: 65, brake: 0.93, drive: 'FR', drift: 1.25,
-    blurb: '角ばったボディに直6。滑らせてこそ。', color: '#26352e' },
-  { id: 'raiden', name: 'ライデン GT-4', maker: '四駆ターボ', price: 30000, mass: 1.25, power: 390, grip: 1.33, df: 0.0010, vmax: 70, brake: 1.04, drive: '4WD', drift: 0.95,
-    blurb: '全輪で蹴り出す加速。悪天候で無類の強さ。', color: '#0b50b0' },
-  { id: 'shiranui', name: 'シラヌイ V10', maker: 'ミッドシップ', price: 56000, mass: 1.2, power: 470, grip: 1.42, df: 0.0014, vmax: 78, brake: 1.1, drive: 'MR', drift: 1.0,
-    blurb: '高回転まで一直線。曲がる、とにかく曲がる。', color: '#d7261b' },
-  { id: 'amatsu', name: 'アマツ 零式', maker: 'ハイパーカー', price: 98000, mass: 1.15, power: 600, grip: 1.54, df: 0.0021, vmax: 88, brake: 1.18, drive: '4WD', drift: 0.98,
-    blurb: '空力で路面に貼り付く、最速の一台。', color: '#f4f4f0' },
-];
 const PARTS = [
   { id: 'engine', name: 'エンジン', gain: '加速と最高速', cost: [2500, 6000, 13000] },
   { id: 'tire', name: 'タイヤ', gain: 'コーナリング', cost: [2500, 6000, 13000] },
@@ -21,20 +7,35 @@ const PARTS = [
 ];
 function carSpec(base, up = {}) {
   const e = up.engine || 0, t = up.tire || 0, b = up.brake || 0, n = up.boost || 0;
-  return { ...base, power: base.power * (1 + e * 0.07), vmax: base.vmax * (1 + e * 0.018), grip: base.grip * (1 + t * 0.032), brake: base.brake * (1 + b * 0.06), boost: 1 + n * 0.16 };
+  return { ...base, power: base.power * (1 + e * 0.07), vmax: base.vmax * (1 + e * 0.018), grip: base.grip * (1 + t * 0.032), brake: base.brake * (1 + b * 0.06), boost: 1 + n * 0.16, gr: GEARSET[base.gears] || GEARSET[6] };
 }
 const specPI = s => Math.round((s.power / s.mass) * 0.62 + s.grip * 260 + s.vmax * 2.2 + s.brake * 60 + (s.boost || 1) * 30 - 330);
 
-const G = 9.81, WB = 2.6, REDLINE = 8000;
-const GEARS = [0.2, 0.335, 0.48, 0.64, 0.82, 1.03];
-const DRIVE_TRACTION = { FR: 0.66, FF: 0.6, '4WD': 1.0, MR: 0.76 };
+// クラスは改造前の性能値で決まる
+const CLASSES = [['E', '軽・小型', 0], ['D', 'ライト', 300], ['C', 'スポーツ', 352], ['B', '黄金期', 425], ['A', 'スーパー', 520], ['S', '頂点', 625]];
+const classOf = c => { const p = c.pi0 ?? (c.pi0 = specPI(carSpec(carById(c.id)))); let k = 0; for (let i = 0; i < CLASSES.length; i++) if (p >= CLASSES[i][2]) k = i; return CLASSES[k][0]; };
+const classIdx = c => CLASSES.findIndex(k => k[0] === classOf(c));
+
+const G = 9.81, WB = 2.6;
+// 各段で届く速さ(最高速に対する比)
+const GEARSET = { 1: [1.03], 4: [0.29, 0.52, 0.76, 1.03], 5: [0.23, 0.4, 0.59, 0.8, 1.03], 6: [0.2, 0.335, 0.48, 0.64, 0.82, 1.03], 7: [0.18, 0.29, 0.41, 0.54, 0.68, 0.84, 1.03], 8: [0.165, 0.26, 0.36, 0.47, 0.59, 0.72, 0.86, 1.03] };
+const DRIVE_TRACTION = { FR: 0.66, FF: 0.6, '4WD': 1.0, MR: 0.76, RR: 0.84 };
+// 回転に対する出力の出方。b=回転の割合, sp=過給の溜まり
+function powerCurve(q, b, sp) {
+  if (q === 'na') return 0.56 + 0.48 * b;
+  if (q === 'vt') return (0.58 + 0.34 * b) + 0.15 * sstep(0.68, 0.76, b);
+  if (q === 'big') return 0.86 + 0.18 * Math.sin(b * 2.3);
+  if (q === 'ev') return 1.05 - 0.22 * b;
+  if (q === 'rot') return (0.60 + 0.44 * b) * (0.84 + 0.18 * sp);
+  return (0.66 + 0.40 * Math.sin(b * 2.45)) * (0.74 + 0.30 * sp);
+}
 
 function makeCar(spec) {
   return {
     spec, x: 0, y: 0, z: 0, psi: 0, vx: 0, vy: 0, r: 0, vyUp: 0, air: false, idx: 0, d: 0, st: 0,
-    gear: 0, rpm: 1000, shiftT: 0, thr: 0, brk: 0, boost: 0.35, boosting: false, drift: 0, beta: 0, driftHold: 0, driftScore: 0, driftTime: 0, driftLock: 0,
+    gear: 0, rpm: 1000, shiftT: 0, thr: 0, brk: 0, boost: 0.35, boosting: false, drift: 0, beta: 0, driftHold: 0, driftScore: 0, driftTime: 0, driftLock: 0, spool: 0,
     ax: 0, ay: 0, roll: 0, pitch: 0, slip: 0, wheelspin: 0, draft: 0, hit: 0, hitX: 0, off: false, lap: -1, prog: 0, wheelA: 0, lastBrk: 0, brkT: 0, wall: 0,
-    maxGear: 6, manual: false,
+    
   };
 }
 const carSpeed = c => Math.hypot(c.vx, c.vy);
@@ -58,7 +59,7 @@ function stepCar(c, T, ctrl, dt) {
   if (T.def.grip < 0.9 && (sp.drive === '4WD' || sp.drive === 'FF')) surf *= 1.05;
   const mu = sp.grip * surf, A = c.air ? 0.02 : mu * (G + sp.df * V * V);
   // ステア応答
-  const rate = Math.abs(ctrl.steer) < Math.abs(c.st) || ctrl.steer * c.st < 0 ? 9 : 5.2;
+  const rate = Math.abs(ctrl.steer) < Math.abs(c.st) || ctrl.steer * c.st < 0 ? 9 : 5.2 * (sp.ag || 1);
   c.st += clamp(ctrl.steer - c.st, -rate * dt, rate * dt);
   const st = c.st;
   let thr = ctrl.thr, brk = ctrl.brk;
@@ -66,19 +67,20 @@ function stepCar(c, T, ctrl, dt) {
   c.boosting = !!ctrl.boost && c.boost > 0 && thr > 0.2 && V > 3;
   if (c.boosting) c.boost = Math.max(0, c.boost - dt / (2.6 * (sp.boost || 1)));
   // ギア
-  const vm = sp.vmax;
+  const vm = sp.vmax, GEARS = sp.gr, top = GEARS.length - 1, sh = sp.sh ?? 0.13; if (c.gear > top) c.gear = top;
   if (c.shiftT > 0) c.shiftT -= dt;
   const gearV = g => GEARS[g] * vm;
   let rr = Math.abs(c.vx) / gearV(c.gear);
-  if (!c.manual && c.shiftT <= 0) {
-    if (rr > 0.97 && c.gear < 5) { c.gear++; c.shiftT = 0.13; }
-    else if (c.gear > 0 && Math.abs(c.vx) / gearV(c.gear - 1) < 0.72 - (thr > 0.5 ? 0 : 0.1)) { c.gear--; c.shiftT = 0.08; }
+  if (c.shiftT <= 0) {
+    if (rr > 0.97 && c.gear < top) { c.gear++; c.shiftT = sh; }
+    else if (c.gear > 0 && Math.abs(c.vx) / gearV(c.gear - 1) < 0.72 - (thr > 0.5 ? 0 : 0.1)) { c.gear--; c.shiftT = sh * 0.6; }
     rr = Math.abs(c.vx) / gearV(c.gear);
   }
-  const rpmT = clamp(Math.max(rr, 0.13 + 0.25 * thr * (V < 6 ? 1 : 0) + c.wheelspin * 0.4), 0.11, 1.03) * REDLINE;
+  const rpmT = clamp(Math.max(rr, 0.13 + 0.25 * thr * (V < 6 ? 1 : 0) + c.wheelspin * 0.4), 0.11, 1.03) * (sp.rl || 8000);
   c.rpm = damp(c.rpm, rpmT, 22, dt);
   const band = clamp(rr, 0.12, 1.1);
-  const torque = band > 1.02 ? 0 : 0.62 + 0.42 * Math.sin(clamp(band, 0, 1) * 2.45); // 出力の回転依存
+  if (sp.tl) { const w = thr > 0.4 ? clamp((band - 0.2) / 0.35, 0, 1) : 0.12; c.spool += (w - c.spool) * Math.min(1, dt * (w > c.spool ? sp.tl : 3.5)); } // 過給は遅れて立ち上がる
+  const torque = band > 1.04 ? 0 : powerCurve(sp.tq, clamp(band, 0, 1), c.spool);
   let aEng = thr * Math.min((sp.power / sp.mass) * torque / Math.max(V, 5), 11);
   if (c.shiftT > 0) aEng *= 0.25;
   const tract = A * DRIVE_TRACTION[sp.drive] * 1.02;
@@ -149,7 +151,7 @@ function stepCar(c, T, ctrl, dt) {
     const ayT = fyF * Math.cos(delta) + fyR;
     const kin = c.vx * Math.tan(delta) / WB;
     c.vy += (ayT - c.r * c.vx) * dt * slow;
-    c.r += ((a * fyF * Math.cos(delta) - b * fyR) / 1.75 - c.r * 1.1) * dt * slow;
+    c.r += ((a * fyF * Math.cos(delta) - b * fyR) * (sp.ag || 1) / 1.75 - c.r * 1.1) * dt * slow;
     if (slow < 1) { c.r = damp(c.r, kin, 16 * (1 - slow), dt); c.vy = damp(c.vy, 0, 12 * (1 - slow), dt); }
     // 横滑り防止(スピンを避ける)
     const beta = Math.atan2(c.vy, vxs);
@@ -233,11 +235,15 @@ function carsCollide(a, b) {
     a.x -= nx * pen * wa * 1.2; a.z -= nz * pen * wa * 1.2; b.x += nx * pen * wb * 1.2; b.z += nz * pen * wb * 1.2;
     const av = [A[0] * a.vx - A[1] * a.vy, A[1] * a.vx + A[0] * a.vy], bv = [B[0] * b.vx - B[1] * b.vy, B[1] * b.vx + B[0] * b.vy];
     const rv = (av[0] - bv[0]) * nx + (av[1] - bv[1]) * nz;
+    // 横どうしの接触は向きを平行へ戻し、前へ進む勢いを残す(押し合って止まるのを防ぐ)
+    const sa = -A[1] * nx + A[0] * nz, sb = B[1] * nx - B[0] * nz, side = Math.abs(sa) > 0.7 && Math.abs(sb) > 0.7, va = a.vx, vb = b.vx;
+    if (side) { const w = clamp(((A[0] - B[0]) * nx + (A[1] - B[1]) * nz) * 0.05, 0, 0.007); a.psi += w * sa * wa * 2; b.psi += w * sb * wb * 2; }
     if (rv > 0) {
       const j = rv * 1.15;
       av[0] -= nx * j * wa; av[1] -= nz * j * wa; bv[0] += nx * j * wb; bv[1] += nz * j * wb;
       a.vx = A[0] * av[0] + A[1] * av[1]; a.vy = (-A[1] * av[0] + A[0] * av[1]) * 0.7;
       b.vx = B[0] * bv[0] + B[1] * bv[1]; b.vy = (-B[1] * bv[0] + B[0] * bv[1]) * 0.7;
+      if (side) { if (va > 0) a.vx = Math.max(a.vx, va * 0.9985); if (vb > 0) b.vx = Math.max(b.vx, vb * 0.9985); }
       hit = Math.max(hit, rv);
     }
   }
@@ -273,7 +279,7 @@ function aiControl(c, ai, T, prof, race, dt, out) {
   if (block) {
     if (ai.sideT <= 0) {
       const lim = T.hw - 1.2, room = [lim + block.d, lim - block.d];
-      ai.side = Math.abs(room[0] - room[1]) < 1.5 ? (c.d < block.d ? -1 : 1) : room[0] > room[1] ? -1 : 1; ai.sideT = 1.1;
+      ai.side = Math.abs(bd) < 5 && room[c.d < block.d ? 0 : 1] > 2.3 ? (c.d < block.d ? -1 : 1) : Math.abs(room[0] - room[1]) < 1.5 ? (c.d < block.d ? -1 : 1) : room[0] > room[1] ? -1 : 1; ai.sideT = 1.1;
     }
     ai.want = clamp(block.d + ai.side * 2.7, -T.hw + 1.2, T.hw - 1.2);
   } else if (ai.sideT <= 0) ai.want = null;

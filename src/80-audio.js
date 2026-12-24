@@ -1,5 +1,38 @@
 // ───────── サウンド(すべてその場で合成) ─────────
-const CYL = { hayate: 4, mizuki: 4, kurogane: 6, raiden: 6, shiranui: 10, amatsu: 8 };
+/* 機関ごとの音色。n=2回転あたりの爆発数, amp=気筒ごとの強さ, off=爆発のずれ(不等間隔の鼓動), lo/hi=低回転と高回転の倍音 [倍率, 強さ],
+   dec=余韻の短さ, ns=ざらつき, sat=歪み, form=排気管の共鳴 [Hz, Q, dB], tb=過給機の音, bov=吹き返し(1 プシュー 2 シュルル), pop=破裂音, vt=音が切り替わる回転 */
+const ENG = {
+  i3: { n: 3, amp: [1, 0.72, 0.9], lo: [[1, 0.9], [2, 0.3], [0.5, 0.5]], hi: [[1, 0.8], [2.02, 0.5], [3.1, 0.3]], dec: 1.9, ns: 0.3, sat: 1.7, form: [[420, 1.2, 5], [1500, 1, 2]] },
+  i3t: { base: 'i3', tb: 0.7, bov: 1, sat: 2.0 },
+  i3r: { base: 'i3', tb: 0.8, bov: 1, pop: 0.35, sat: 2.5, ns: 0.45, form: [[260, 1.1, 6], [1100, 1.2, 4]] },
+  i4: { n: 4, amp: [1, 0.82, 0.94, 0.78], lo: [[1, 0.9], [2.02, 0.35], [0.5, 0.4]], hi: [[1, 0.9], [3.1, 0.5], [2, 0.25]], dec: 1.9, ns: 0.42, sat: 2.1, form: [[520, 1.2, 4], [2100, 1.2, 3]] },
+  i4c: { base: 'i4', ns: 0.6, sat: 2.6, amp: [1, 0.6, 0.95, 0.7], form: [[330, 1.4, 6], [1300, 1, 3]], pop: 0.25 },
+  i4vt: { base: 'i4', vt: 0.7, hi: [[1, 0.8], [2, 0.6], [4.05, 0.6], [6, 0.25]], sat: 2.6, form: [[700, 1.2, 3], [2900, 1.4, 6]] },
+  i4race: { base: 'i4', hi: [[1, 0.9], [2, 0.6], [3.02, 0.6], [5, 0.25]], ns: 0.6, sat: 2.9, form: [[820, 1.4, 5], [2400, 1.2, 4]], pop: 0.2 },
+  i4t: { base: 'i4', tb: 1, bov: 2, ns: 0.45, sat: 2.2, form: [[300, 1.1, 5], [1400, 1, 2]] },
+  i4al: { base: 'i4', tb: 1, bov: 2, pop: 0.95, ns: 0.55, sat: 2.6, form: [[280, 1.2, 6], [1700, 1.2, 4]] },
+  i5t: { n: 5, amp: [1, 0.62, 0.95, 0.55, 0.85], off: [0, 0.05, 0, 0.06, 0], lo: [[1, 0.9], [0.5, 0.65], [2, 0.3]], hi: [[1, 0.9], [0.5, 0.5], [2.02, 0.6], [3, 0.4]], dec: 1.6, ns: 0.5, sat: 2.8, form: [[460, 1.4, 6], [1650, 1.3, 5]], tb: 1.1, bov: 2, pop: 0.8 },
+  i6: { n: 6, amp: [1, 0.92, 0.97, 0.9, 0.98, 0.93], lo: [[1, 0.9], [2, 0.3], [0.5, 0.25]], hi: [[1, 0.9], [2, 0.55], [3.02, 0.35]], dec: 1.5, ns: 0.28, sat: 1.9, form: [[480, 1.1, 4], [1800, 1.1, 3]] },
+  i6c: { base: 'i6', ns: 0.42, sat: 2.3, amp: [1, 0.8, 0.95, 0.76, 0.98, 0.84], form: [[620, 1.4, 6], [2300, 1.3, 4]], pop: 0.2 },
+  i6t: { base: 'i6', tb: 1.1, bov: 1, sat: 2.2, form: [[340, 1.1, 5], [1500, 1.1, 3]], pop: 0.15 },
+  b4t: { n: 4, amp: [1, 0.5, 0.96, 0.46], off: [0, 0.24, 0, 0.26], lo: [[1, 0.9], [0.5, 0.8], [2, 0.3]], hi: [[1, 0.8], [0.5, 0.55], [2, 0.45], [3, 0.3]], dec: 1.9, ns: 0.4, sat: 2.3, form: [[210, 1.1, 6], [900, 1, 3]], tb: 0.9, bov: 2, pop: 0.3 },
+  b6: { n: 6, amp: [1, 0.78, 1, 0.8, 0.98, 0.76], off: [0, 0.07, 0, 0.07, 0, 0.07], lo: [[1, 0.9], [0.5, 0.45], [2, 0.35]], hi: [[1, 0.9], [2, 0.75], [3.02, 0.65], [4.5, 0.3]], dec: 1.3, ns: 0.6, sat: 3.0, form: [[760, 1.5, 6], [2600, 1.6, 6]], pop: 0.3 },
+  v6: { n: 6, amp: [1, 0.7, 0.98, 0.72, 0.96, 0.7], off: [0, 0.05, 0, 0.05, 0, 0.05], vt: 0.68, lo: [[1, 0.9], [0.5, 0.4], [2, 0.3]], hi: [[1, 0.9], [2.02, 0.7], [3, 0.55]], dec: 1.4, ns: 0.4, sat: 2.5, form: [[640, 1.3, 5], [2200, 1.4, 5]] },
+  v6t: { base: 'v6', vt: 0, tb: 1, bov: 1, sat: 2.1, form: [[300, 1.1, 5], [1300, 1, 3]], pop: 0.25 },
+  v8x: { n: 8, amp: [1, 0.55, 0.95, 1, 0.5, 0.97, 0.52, 0.56], off: [0, 0.3, 0, 0, 0.3, 0, 0.32, 0.3], lo: [[1, 0.8], [0.5, 0.9], [0.25, 0.5]], hi: [[1, 0.9], [0.5, 0.8], [2, 0.35]], dec: 1.3, ns: 0.42, sat: 2.4, form: [[130, 1.1, 7], [520, 1.1, 4]], pop: 0.35 },
+  v8t: { n: 8, amp: [1, 0.85, 0.96, 0.9, 0.98, 0.84, 0.95, 0.88], lo: [[1, 0.9], [0.5, 0.5], [2, 0.3]], hi: [[1, 0.9], [2, 0.6], [0.5, 0.35]], dec: 1.2, ns: 0.5, sat: 2.4, form: [[260, 1.1, 5], [1400, 1.2, 4]], tb: 1, bov: 1, pop: 0.3 },
+  v8f: { n: 8, amp: [1, 0.93, 0.97, 0.92, 0.99, 0.94, 0.96, 0.92], lo: [[1, 0.9], [2, 0.5], [0.5, 0.3]], hi: [[1, 1], [2, 0.8], [3.01, 0.55]], dec: 1.05, ns: 0.45, sat: 2.8, form: [[900, 1.4, 5], [2700, 1.6, 7]], pop: 0.25 },
+  v8ft: { base: 'v8f', tb: 1.2, bov: 2, pop: 0.7, sat: 2.5, form: [[480, 1.2, 5], [1700, 1.3, 4]] },
+  v10: { n: 10, amp: [1, 0.76, 0.98, 0.74, 0.96, 0.78, 1, 0.75, 0.97, 0.77], lo: [[1, 0.9], [0.5, 0.5], [2, 0.4]], hi: [[1, 1], [0.5, 0.35], [2, 0.7], [3, 0.3]], dec: 1.0, ns: 0.48, sat: 2.8, form: [[560, 1.3, 6], [2000, 1.4, 5]], pop: 0.4 },
+  v10a: { base: 'v10', amp: [1, 0.94, 0.98, 0.93, 0.97, 0.95, 1, 0.94, 0.98, 0.95], ns: 0.22, sat: 2.2, hi: [[1, 1], [2, 0.85], [3, 0.55], [0.5, 0.15]], form: [[980, 1.8, 7], [3000, 2, 7]], pop: 0.2 },
+  v12: { n: 12, amp: [1, 0.95, 0.98, 0.94, 0.99, 0.95, 0.97, 0.96, 1, 0.94, 0.98, 0.95], lo: [[1, 0.9], [0.5, 0.45], [2, 0.4]], hi: [[1, 1], [2, 0.75], [0.5, 0.25]], dec: 0.9, ns: 0.34, sat: 2.5, form: [[640, 1.4, 5], [2300, 1.5, 6]], pop: 0.3 },
+  w16: { n: 16, amp: [1, 0.7, 0.9, 0.74, 0.96, 0.7, 0.92, 0.76], lo: [[1, 0.7], [0.5, 0.8], [0.25, 0.5]], hi: [[1, 0.8], [0.5, 0.7], [0.25, 0.3]], dec: 0.9, ns: 0.55, sat: 2.2, form: [[170, 1, 6], [800, 1, 3]], tb: 1.5, bov: 1 },
+  rot2: { n: 4, amp: [1, 0.42, 0.88, 0.36], lo: [[1, 0.9], [2, 0.7], [0.5, 0.6]], hi: [[1, 1], [2, 0.85], [3, 0.7], [4, 0.5], [5, 0.35]], hiAmp: [1, 0.9, 0.97, 0.88], dec: 0.8, ns: 0.35, sat: 3.6, form: [[440, 1.3, 5], [1900, 1.5, 6]], tb: 1, bov: 2, pop: 0.8 },
+  rot4: { n: 8, amp: [1, 0.7, 0.9, 0.66, 0.96, 0.7, 0.92, 0.68], lo: [[1, 1], [2, 0.7], [0.5, 0.5]], hi: [[1, 1], [2, 0.9], [3, 0.7], [4, 0.4]], hiAmp: [1, 0.95, 0.98, 0.94], dec: 0.6, ns: 0.4, sat: 4.2, form: [[820, 1.6, 7], [2500, 1.8, 7]], pop: 0.5 },
+  ev: { ev: 1, n: 8, amp: [1], sat: 1.1, form: [[900, 0.8, 2]] },
+};
+const engOf = id => { const k = carById(id)?.snd || 'i4', e = ENG[k]; return { key: k, ...(e.base ? ENG[e.base] : {}), ...e }; };
+const DEMO_T = { def: { theme: 'coast' }, tunnel: [0] };
 class GameAudio {
   constructor() { this.on = false; this.vol = { bgm: 0.6, sfx: 0.9 }; }
   init() {
@@ -17,28 +50,46 @@ class GameAudio {
     this.on = true; this.ctx.resume?.(); this.setTrack(this.want || 'menu');
   }
   setVol(k, v) { this.vol[k] = v; if (this.on) this[k].gain.setTargetAtTime(k === 'bgm' ? v * 0.8 : v, this.ctx.currentTime, 0.03); }
-  engineBuf(cyl, bright) { // 爆発パルス列を1ループ分描く
-    const c = this.ctx, sr = c.sampleRate, f = 3000 / 60 * cyl / 2, cycles = 6, n = cyl * cycles, len = Math.round(sr * n / f), b = c.createBuffer(1, len, sr), d = b.getChannelData(0), r = makeRng(cyl * 7 + (bright ? 3 : 1)), per = Array.from({ length: cyl }, () => 0.75 + r() * 0.5);
-    for (let k = 0; k < n; k++) { const s0 = k / f * sr, a = per[k % cyl] * (0.94 + r() * 0.12), T1 = sr / f; for (let i = 0; i < T1 * 3; i++) { const t = i / sr, p = Math.floor(s0 + i) % len; const e1 = Math.exp(-t * f * (bright ? 1.5 : 2.2)), e2 = Math.exp(-t * f * 5); d[p] += a * (Math.sin(TAU * f * 1.0 * t) * e1 * 0.9 + Math.sin(TAU * (bright ? f * 3.1 : f * 2.02) * t + 0.4) * e1 * (bright ? 0.55 : 0.3) + (r() * 2 - 1) * e2 * (bright ? 0.55 : 0.28) + Math.sin(TAU * f * 0.5 * t) * e1 * 0.5); } }
-    let m = 0; for (let i = 0; i < len; i++) m = Math.max(m, Math.abs(d[i])); for (let i = 0; i < len; i++) d[i] = Math.tanh(d[i] / m * (bright ? 2.4 : 1.7)); return b;
+  engineBuf(e, bright) { // 爆発の列を1ループ分描く。3000回転で録った扱いにして、再生速度で回転を表す
+    const kk = e.key + (bright ? 'h' : 'l'), C = (this.bufs = this.bufs || {}); if (C[kk]) return C[kk]; const c = this.ctx, sr = c.sampleRate;
+    if (e.ev) { const len = Math.round(sr * 0.4), b = c.createBuffer(1, len, sr), d = b.getChannelData(0); for (let i = 0; i < len; i++) { const t = i / len, w = k => Math.sin(TAU * k * t); d[i] = bright ? 0.30 * w(160) + 0.22 * w(163) + 0.16 * w(320) + 0.10 * w(484) : 0.34 * w(48) + 0.24 * w(96) + 0.14 * w(144) + 0.08 * w(147); } return (C[kk] = b); }
+    const n = e.n, cy = 6, f = 25 * n, len = Math.round(sr * cy / 25), b = c.createBuffer(1, len, sr), d = b.getChannelData(0), r = makeRng(n * 7 + e.key.length + (bright ? 3 : 1)), amp = (bright && e.hiAmp) || e.amp, H = bright ? e.hi : e.lo, dec = e.dec * (bright ? 0.85 : 1.15), jit = bright ? 0.05 : 0.16, T1 = sr / f, L = Math.min(len, Math.round(T1 * 6 / dec));
+    for (let k = 0; k < n * cy; k++) { const j = k % n, s0 = (k + (e.off ? e.off[j % e.off.length] : 0)) * T1, a = amp[j % amp.length] * (1 - jit / 2 + r() * jit), ph = r() * 0.12;
+      for (let i = 0; i < L; i++) { const t = i / T1, p = Math.floor(s0 + i) % len, e1 = Math.exp(-t * dec); let v = (r() * 2 - 1) * Math.exp(-t * 4.5) * e.ns; for (const [m, q] of H) v += Math.sin(TAU * m * t + ph) * e1 * q; d[p] += a * v; } }
+    let mean = 0, m = 0; for (let i = 0; i < len; i++) mean += d[i] / len; for (let i = 0; i < len; i++) m = Math.max(m, Math.abs(d[i] -= mean)); let q = 0; for (let i = 0; i < len; i++) { d[i] = Math.tanh(d[i] / m * e.sat); q += d[i] * d[i]; } q = 0.42 / Math.sqrt(q / len); for (let i = 0; i < len; i++) d[i] *= q; return (C[kk] = b);
   }
   startEngine(id) {
-    if (!this.on) { this.pendingEngine = id; return; } this.stopEngine(); const c = this.ctx, cyl = CYL[id] || 4;
-    const voice = (br) => { const s = c.createBufferSource(); s.buffer = this.engineBuf(cyl, br); s.loop = true; const g = c.createGain(); g.gain.value = 0; s.connect(g); s.start(); return { s, g }; };
-    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.7; const out = c.createGain(); out.gain.value = 0; lp.connect(out); out.connect(this.world); const lo = voice(false), hi = voice(true); lo.g.connect(lp); hi.g.connect(lp);
+    if (!this.on) { this.pendingEngine = id; return; } this.stopEngine(); const c = this.ctx, E = engOf(id);
+    const voice = (br) => { const s = c.createBufferSource(); s.buffer = this.engineBuf(E, br); s.loop = true; const g = c.createGain(); g.gain.value = 0; s.connect(g); s.start(); return { s, g }; };
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.7; const out = c.createGain(); out.gain.value = 0; let tail = lp; for (const [f, Q, g] of E.form) { const b = c.createBiquadFilter(); b.type = 'peaking'; b.frequency.value = f; b.Q.value = Q; b.gain.value = g; tail.connect(b); tail = b; } tail.connect(out); out.connect(this.world); const lo = voice(false), hi = voice(true); lo.g.connect(lp); hi.g.connect(lp);
     const o = c.createOscillator(), og = c.createGain(); o.type = 'sine'; o.frequency.value = 4000; og.gain.value = 0; o.connect(og); og.connect(this.world); o.start(); // 過給機
-    const rs = c.createBufferSource(); rs.buffer = this.engineBuf(6, true); rs.loop = true; const rg = c.createGain(), rf = c.createBiquadFilter(), pan = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); rg.gain.value = 0; rf.type = 'lowpass'; rf.frequency.value = 1300; rs.connect(rf); rf.connect(rg); rg.connect(pan); pan.connect(this.world); rs.start();
-    this.eng = { lo, hi, lp, out, o, og, rs, rg, pan, cyl };
+    const rg = c.createGain(), rf = c.createBiquadFilter(), pan = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); rg.gain.value = 0; rf.type = 'lowpass'; rf.frequency.value = 1500; rf.connect(rg); rg.connect(pan); pan.connect(this.world);
+    this.eng = { lo, hi, lp, out, o, og, rs: null, rg, rf, pan, E, sp0: 0, th0: 0, bt: 0 };
   }
-  stopEngine() { const e = this.eng; if (!e) return; const t = this.ctx.currentTime; for (const g of [e.out, e.og, e.rg]) g.gain.setTargetAtTime(0, t, 0.08); for (const s of [e.lo.s, e.hi.s, e.o, e.rs]) s.stop(t + 0.6); this.eng = null; for (const k of ['sq1', 'sq2', 'wind', 'road', 'scr', 'bst']) this[k].g.gain.setTargetAtTime(0, t, 0.08); }
+  rival(id) { // いちばん近い車の機関に音を合わせる
+    const e = this.eng, c = this.ctx; if (e.rid === id) return; e.rid = id; e.rE = engOf(id); if (e.rs) { const o = e.rs; e.rd.gain.setTargetAtTime(0, c.currentTime, 0.05); o.stop(c.currentTime + 0.3); } const s = (e.rs = c.createBufferSource()), g = (e.rd = c.createGain()); g.gain.value = 0; g.gain.setTargetAtTime(1, c.currentTime, 0.08); s.buffer = this.engineBuf(e.rE, true); s.loop = true; s.connect(g); g.connect(e.rf); s.start();
+  }
+  warm(ids) { if (this.on) for (const id of new Set(ids)) this.engineBuf(engOf(id), true); } // 近くを走る車の音を先に作っておく
+  blow(k, v) { if (k === 1) { this.burst('bandpass', 2400, 0.34, 0.2 * v, 0, this.world, 0.7); this.burst('highpass', 5200, 0.2, 0.08 * v, 0.02, this.world); } else for (let i = 0; i < 7; i++) this.burst('bandpass', 2300 - i * 170, 0.05, 0.24 * v * (1 - i * 0.11), i * 0.052, this.world, 1.6); }
+  bang(v) { this.burst('lowpass', 420, 0.09, 0.9 * v, 0, this.world); this.burst('bandpass', 1500, 0.05, 0.6 * v, 0, this.world, 0.9); }
+  // 車選びの試聴:空ぶかしの台本を約4秒走らせる
+  demo(id) { this.init(); if (!this.on) return; this.startEngine(id); const sp = carSpec(carById(id)), c = makeCar(sp); c.rpm = sp.rl * 0.12; this.dm = { t: 0, c, sp }; this.duck(0.25); }
+  demoStop() { if (!this.dm) return; this.dm = null; this.stopEngine(); this.duck(1); }
+  demoStep(dt) {
+    const d = this.dm; if (!d || !this.on) return; d.t += dt; const t = d.t, c = d.c, rl = d.sp.rl, up = (t > 0.35 && t < 0.6) || (t > 1.0 && t < 1.22) || (t > 1.7 && t < 3.15); c.thr = up ? 1 : 0; const w = up ? (t > 1.7 ? 1.0 : 0.62) : 0.12; c.rpm = damp(c.rpm, w * rl, up ? (t > 1.7 ? 2.6 : 9) : 2.4, dt); if (up && c.rpm > rl * 0.975) c.rpm = rl * (0.94 + 0.03 * Math.random()); c.spool = damp(c.spool, up ? 1 : 0.1, up ? 3 : 4, dt); this.update(c, DEMO_T, null); if (t > 4.6) this.demoStop();
+  }
+  stopEngine() { const e = this.eng; if (!e) return; const t = this.ctx.currentTime; for (const g of [e.out, e.og, e.rg]) g.gain.setTargetAtTime(0, t, 0.08); for (const s of [e.lo.s, e.hi.s, e.o, e.rs]) s?.stop(t + 0.6); this.eng = null; for (const k of ['sq1', 'sq2', 'wind', 'road', 'scr', 'bst']) this[k].g.gain.setTargetAtTime(0, t, 0.08); }
   update(c, T, near) {
-    if (!this.on || !this.eng || !c) return; const e = this.eng, t = this.ctx.currentTime, q = 0.035, r = c.rpm / 3000, u = c.rpm / REDLINE, th = c.thr * (c.shiftT > 0 ? 0.3 : 1), V = carSpeed(c), S = (p, v, k = q) => p.setTargetAtTime(v, t, k);
-    S(e.lo.s.playbackRate, r); S(e.hi.s.playbackRate, r); const x = sstep(0.4, 0.85, u); S(e.lo.g.gain, (1 - x * 0.8) * 0.8); S(e.hi.g.gain, x * (0.35 + 0.65 * th)); S(e.lp.frequency, 380 + 5200 * u * (0.25 + 0.75 * th)); S(e.out.gain, 0.17 + 0.15 * th + 0.07 * u);
-    S(e.o.frequency, 2600 + 5200 * u); S(e.og.gain, th * u * u * 0.011);
+    if (!this.on || !this.eng || !c) return; const e = this.eng, E = e.E, t = this.ctx.currentTime, q = 0.035, rl = c.spec.rl || 8000, u = c.rpm / rl, r = E.ev ? 0.25 + u * 1.9 : c.rpm / 3000, th = c.thr * (c.shiftT > 0 ? 0.3 : 1), V = carSpeed(c), S = (p, v, k = q) => p.setTargetAtTime(v, t, k);
+    S(e.lo.s.playbackRate, r); S(e.hi.s.playbackRate, r); const x = E.vt ? sstep(E.vt - 0.05, E.vt + 0.03, u) * 0.8 + sstep(0.4, 0.9, u) * 0.2 : sstep(0.36, 0.82, u);
+    S(e.lo.g.gain, (1 - x * 0.8) * 0.62); S(e.hi.g.gain, x * (0.35 + 0.65 * th) * 0.72); S(e.lp.frequency, (420 + 6400 * u * (0.22 + 0.78 * th)) * (E.vt && x > 0.5 ? 1.35 : 1)); S(e.out.gain, E.ev ? 0.03 + 0.10 * th + 0.08 * u : 0.15 + 0.15 * th + 0.07 * u);
+    const sp = c.spec.tl ? c.spool : 0; S(e.o.frequency, E.ev ? 1400 + 6200 * u : 2400 + 6800 * sp); S(e.og.gain, E.ev ? 0.004 + 0.012 * th * u : (E.tb || 0) * sp * sp * (0.25 + 0.75 * th) * 0.016);
+    e.bt -= 0.016; if (E.bov && e.th0 > 0.5 && th < 0.35 && sp > 0.55 && e.bt <= 0) { this.blow(E.bov, Math.min(1, 0.5 + sp * 0.5) * (c.shiftT > 0 ? 0.55 : 1)); e.bt = 0.5; }
+    if (E.pop && (th < 0.12 || c.shiftT > 0) && u > 0.42 && Math.random() < E.pop * 0.13) { this.bang(0.35 + Math.random() * 0.4); c.pop = 0.07; } e.th0 = damp(e.th0, th, 14, 0.016);
     const sl = clamp(c.slip, 0, 1) * (V > 5 ? 1 : 0) * (T.def.theme === 'yuki' ? 0.12 : 1); S(this.sq1.g.gain, sl * 0.55); S(this.sq2.g.gain, sl * sl * 0.4); S(this.sq1.b.frequency, 900 + V * 7 + sl * 200); S(this.sq2.b.frequency, 1500 + V * 9);
     S(this.wind.g.gain, Math.min(0.34, V * V * 0.00009)); S(this.wind.b.frequency, 300 + V * 16); S(this.road.g.gain, Math.min(0.5, V * 0.006) * (c.off ? 2.4 : 1) * (c.air ? 0 : 1)); S(this.road.b.frequency, c.off ? 420 : T.def.theme === 'yuki' ? 520 : 190);
     S(this.scr.g.gain, c.wall > 0.6 && V > 6 ? 0.3 : 0, 0.02); S(this.bst.g.gain, c.boosting ? 0.5 : 0, 0.05); S(this.bst.b.frequency, c.boosting ? 1500 : 500, 0.25); S(this.rev.gain, T.tunnel[c.idx] ? 0.5 : 0, 0.12);
-    if (near) { const g = clamp(1 - near.dist / 34, 0, 1); S(e.rg.gain, g * g * 0.3); S(e.rs.playbackRate, near.rpm / 3000 * (1 + near.rel * 0.0032)); if (e.pan.pan) S(e.pan.pan, clamp(near.side / 6, -0.9, 0.9)); } else S(e.rg.gain, 0);
+    if (near) { const g = clamp(1 - near.dist / 34, 0, 1); if (g > 0.05) this.rival(near.id); S(e.rg.gain, g * g * (e.rE?.ev ? 0.12 : 0.34)); if (e.rs) S(e.rs.playbackRate, (e.rE.ev ? 0.25 + near.u * 1.9 : near.rpm / 3000) * (1 + near.rel * 0.0032)); if (e.pan.pan) S(e.pan.pan, clamp(near.side / 6, -0.9, 0.9)); } else S(e.rg.gain, 0);
     if (c.gear > (this.lg ?? 0) && th > 0.4) this.burst('highpass', 2300, 0.13, 0.1); this.lg = c.gear;
   }
   tone(f, d, v = 0.2, type = 'square', when = 0, to = this.sfx, slide = 0) { if (!this.on) return; const c = this.ctx, t = c.currentTime + when, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.006); g.gain.setValueAtTime(v, t + d * 0.6); g.gain.exponentialRampToValueAtTime(0.0008, t + d); o.connect(g); g.connect(to); o.start(t); o.stop(t + d + 0.02); }
