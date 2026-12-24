@@ -1,7 +1,7 @@
 // ───────── 進行データとセーブ ─────────
 const SAVE_KEY = 'touge-record-v1';
 const DEFAULT_SAVE = () => ({ cr: 3000, cur: 'hayate', cars: { hayate: { up: {}, color: '#e9ebee' } }, stars: {}, best: {}, daily: {}, seen: {}, races: 0, wins: 0, drift: 0,
-  opt: { diff: 'easy', ctl: 'slide', accel: true, line: true, q: 'auto', bgm: 0.55, sfx: 0.9, cam: 0, swap: false, sens: 1, vib: true, gear: false } });
+  opt: { diff: 'easy', ctl: 'slide', accel: true, line: true, q: 'auto', bgm: 0.55, sfx: 0.9, cam: 0, swap: false, sens: 1, vib: true, gear: false, tsens: 1, tinv: false, level: true } });
 const Store = {
   load() { let s = DEFAULT_SAVE(); try { const r = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (r) s = { ...s, ...r, opt: { ...s.opt, ...r.opt } }; } catch {} if (!s.cars[s.cur]) s.cur = Object.keys(s.cars)[0] || 'hayate'; return s; },
   save(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch {} },
@@ -41,3 +41,4 @@ function dailyEvent(d = new Date()) {
   return { id: 'daily', key: String(k), daily: true, track: t.id, rev: r() < 0.5, mode, laps: mode === 'elim' ? 9 : 2, n: mode === 'race' ? 7 : mode === 'elim' ? 5 : 0, every: 22, loan: car.id, tier: [car.id], up: 1, sk: 0.92, reward: 6000, lv: 3 };
 }
 const carOf = (s, id = s.cur) => carSpec(CARS.find(c => c.id === id), s.cars[id]?.up);
+const LOAN_UP = { engine: 1, tire: 1, brake: 1, boost: 1 }, loanSpec = e => carSpec(CARS.find(c => c.id === e.loan), e.loanUp || LOAN_UP);

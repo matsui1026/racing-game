@@ -8,4 +8,5 @@ const THREE = await (async () => {
   document.querySelector('#boot').innerHTML = '<div class="sub fatal"><b style="font-size:20px">通信が切れています</b><p>電波の良い場所で、ページを読み込み直してください。</p></div>'; throw new Error('three.js を読み込めません');
 })();`;
 const html = rd('shell.html').replace('/*CSS*/', () => rd('style.css')).replace('/*JS*/', () => load + '\n' + js);
-fs.writeFileSync(path.join(root, 'index.html'), html); console.log('index.html', (html.length / 1024).toFixed(0) + ' KB');
+fs.writeFileSync(path.join(root, 'index.html'), html); const alt = process.argv[2]; if (alt) fs.writeFileSync(alt, html.replace(/<!--PAGES-->[\s\S]*?<!--\/PAGES-->\n?/, '')); // 引数があれば、外部ファイルを参照しない単体版も書き出す
+ console.log('index.html', (html.length / 1024).toFixed(0) + ' KB');
