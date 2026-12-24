@@ -147,7 +147,7 @@ function computeLine(T) {
 
 // 車の性能に応じた目標速度(後ろ向き=制動、前向き=加速)
 function speedProfile(T, spec) {
-  const N = T.N, v = new Float32Array(N), mu = spec.grip * T.def.grip, G = 9.81;
+  const N = T.N, v = new Float32Array(N), mu = spec.grip * T.def.grip * (T.def.grip < 0.9 && (spec.drive === '4WD' || spec.drive === 'FF') ? 1.05 : 1), G = 9.81; // 滑る路面では四駆と前輪駆動が有利
   for (let i = 0; i < N; i++) {
     const k = Math.max(Math.abs(T.lineK[i]), 1e-4);
     let u = 40;

@@ -11,8 +11,9 @@ function makeRace(cfg) {
   const grid = others.slice(); grid.splice(clamp(cfg.gridPos ?? others.length, 0, others.length), 0, player);
   const profs = new Map();
   for (const c of grid) { const k = c.spec.id + c.spec.grip.toFixed(3) + c.spec.vmax.toFixed(1) + c.spec.brake.toFixed(2); if (!profs.has(k)) profs.set(k, speedProfile(T, c.spec)); c.prof = profs.get(k); }
+  if (cfg.back) { others.forEach((c, i) => (c.hb = cfg.back[i + 1])); player.hb = cfg.back[0]; grid.sort((a, b) => a.hb - b.hb); } // ハンデ戦:遅い車ほど前
   grid.forEach((c, n) => {
-    const back = cfg.mode === 'time' || cfg.mode === 'drift' ? 60 : 7 + n * 7.5;
+    const back = cfg.mode === 'time' || cfg.mode === 'drift' ? 60 : 7 + n * 7.5 + (c.hb || 0);
     placeCar(c, T, mod(T.N - Math.round(back / T.ds), T.N), others.length ? (n % 2 ? 1 : -1) * Math.min(2.3, T.hw * 0.42) : 0);
     c.lap = -1; trackUpdate(c, T); c.lapT = 0; c.laps = []; c.best = null; c.done = false; c.out = false; c.ctrl = { steer: 0, thr: 0, brk: 0, boost: false, hand: false }; c.maxLap = 0; c.top = 0; c.hits = 0; c.driftBest = 0; c.driftTotal = 0; c.passes = 0; c.wrongT = 0;
   });
@@ -62,6 +63,7 @@ function stepRace(R, input, dt = DT) {
       if (!c.done && !c.isPlayer && cfg.catchup) { const gap = c.prog - P.prog; c.ai.band = 1 - clamp(gap / 260, -0.55, 0.8) * cfg.catchup; }
       c.ctrl.tap = 0; aiControl(c, c.ai, T, c.prof, R, dt, c.ctrl); c.ai.skill = s;
     }
+    if (c !== P) { c.free = Math.max(0, (c.free || 0) - dt); c.jam = R.time > 3 && carSpeed(c) < 5 ? (c.jam || 0) + dt : 0; if (c.jam > 0.9) { c.free = 2.4; c.jam = 0; } } // 絡んで止まった相手は、少しの間すり抜けさせて流れに戻す
     const lap0 = c.lap;
     stepCar(c, T, c.ctrl, dt);
     c.lapT += dt; c.top = Math.max(c.top, c.vx);
@@ -87,7 +89,7 @@ function stepRace(R, input, dt = DT) {
   }
   for (let i = 0; i < R.cars.length; i++) for (let j = i + 1; j < R.cars.length; j++) {
     const a = R.cars[i], b = R.cars[j];
-    if (a.gone || b.gone) continue;
+    if (a.gone || b.gone || a.free > 0 || b.free > 0) continue;
     const h = carsCollide(a, b);
     if (h > 1.2 && (a === P || b === P)) { E.push({ t: 'bump', v: h }); P.hit = Math.max(P.hit, Math.min(0.7, h / 12)); }
   }
