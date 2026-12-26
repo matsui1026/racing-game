@@ -26,7 +26,7 @@ class Game {
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(60, 1, 0.25, 3400); this.cp = new V3(); this.cl = new V3(); this.cy = 0; this.shake = 0; this.fov = 60;
     this.input = new Input(canvas); this.inp = { steer: 0, thr: 0, brk: 0, boost: false, hand: false }; this.time = 0; this.scale = 1; this.ft = []; this.cars = []; this.state = 'boot'; this.shot = 'home';
     this.pickQuality(); addEventListener('resize', () => this.resize()); this.resize();
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.racing && !this.paused) ui.pause(); this.audio.ctx?.suspend?.(); } else this.audio.ctx?.resume?.(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.racing && !this.paused && !this.ev?.net) ui.pause(); this.audio.ctx?.suspend?.(); } else this.audio.ctx?.resume?.(); });
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ui.fatal('描画が中断されました', 'ほかのアプリを閉じてから、ページを読み込み直してください。'); });
     this.last = performance.now(); r.setAnimationLoop(t => this.frame(t));
   }
@@ -81,22 +81,24 @@ class Game {
 
   // ── レース準備
   async startEvent(ev, prog) {
-    await this.loadTrack(ev.track, ev.rev, prog); const s = this.save, T = this.T, d = DIFFS[s.opt.diff], pid = (this.pid = pidOf(s, ev)), spec = playSpec(s, ev), field = makeField(s, ev), specs = fieldSpecs(s, ev, T, field, spec), rule = (this.rule = ruleOf(s, ev)), back = rule === 'handi' ? handicaps(T, ev.laps, [spec, ...specs]) : null, rivals = field.map((f, k) => ({ spec: specs[k], skill: ev.sk + d.skill + f.ds, name: f.name, boss: !!f.boss, color: f.color })); if (!ev.loan) myCar(s, pid);
-    this.ev = ev; const R = (this.R = makeRace({ T, mode: ev.mode, laps: ev.laps, playerSpec: spec, rivals, assist: { steer: d.steer, brake: d.brake }, gridPos: ev.boss ? 1 : ev.mode === 'elim' ? 3 : ev.n, catchup: ev.mode === 'time' ? 0 : d.catchup * (back ? 0.4 : 1), back, elimEvery: ev.every, seed: s.races + 3 }));
+    await this.loadTrack(ev.track, ev.rev, prog); const s = this.save, T = this.T, d = DIFFS[s.opt.diff], pid = (this.pid = pidOf(s, ev)), nf = ev.net ? netField(ev) : null, spec = nf ? nf.spec : playSpec(s, ev), field = nf ? [] : makeField(s, ev), specs = nf ? [] : fieldSpecs(s, ev, T, field, spec), rule = (this.rule = ruleOf(s, ev)), back = rule === 'handi' ? handicaps(T, ev.laps, [spec, ...specs]) : null, rivals = nf ? nf.rivals : field.map((f, k) => ({ spec: specs[k], skill: ev.sk + d.skill + f.ds, name: f.name, boss: !!f.boss, color: f.color })); if (!ev.loan) myCar(s, pid);
+    this.ev = ev; const R = (this.R = makeRace({ T, mode: ev.mode, laps: ev.laps, playerSpec: spec, rivals, assist: { steer: d.steer, brake: d.brake }, net: !!nf, hit: ev.hit, gridPos: nf ? nf.pos : ev.boss ? 1 : ev.mode === 'elim' ? 3 : ev.n, catchup: nf || ev.mode === 'time' ? 0 : d.catchup * (back ? 0.4 : 1), back, elimEvery: ev.every, seed: s.races + 3 }));
     this.targets = ev.chal ? [ev.chal.t, ev.chal.t * 1.03, ev.chal.t * 1.1] : ev.mode === 'time' ? timeTargets(T, refSpec(s, ev)) : ev.mode === 'drift' ? driftTargets(T, spec) : null;
-    this.clearCars(); for (const c of R.cars) { const v = new CarVisual(c.spec.id, c === R.player ? (ev.loan ? carById(pid).color : s.cars[pid].color) : c.color, c === R.player ? this.Q : { ...this.Q, clear: false, far: true }); v.c = c; this.scene.add(v.root); this.cars.push(v); c.vis = v; }
+    this.clearCars(); for (const c of R.cars) { const v = new CarVisual(c.spec.id, c === R.player ? (nf ? nf.color : ev.loan ? carById(pid).color : s.cars[pid].color) : c.color, c === R.player ? this.Q : { ...this.Q, clear: false, far: true }); v.c = c; this.scene.add(v.root); this.cars.push(v); c.vis = v; }
     trimCars([...new Set([...R.cars.map(c => c.spec.id), s.cur])], 1); this.gk = ev.track + (ev.rev ? '_r' : ''); this.rk = recKey(ev.track, ev.rev, pid); this.bestLap = null; this.kmark = 0; this.recReset(); this.ghost = ev.chal ? Challenge.ghost(T, ev.chal) : ev.mode === 'time' ? ghostOf([ev.track, ev.rev], pid) : null; if (this.ghost && carById(this.ghost.car)) { const v = (this.ghostV = new CarVisual(this.ghost.car, '#8fd0ff', { ...QUAL.low, shadow: 1, clear: false, far: true })); v.root.traverse(m => { if (m.isMesh) { m.castShadow = false; m.material = v.gm = v.gm || new THREE.MeshBasicMaterial({ color: '#7cc8ff', transparent: true, opacity: 0.26, depthWrite: false }); } }); v.root.visible = false; this.scene.add(v.root); }
-    this.skids.clear(); this.smoke.clear(); this.spark.clear(); this.hist = []; this.histT = 0; this.rewinds = ev.mode === 'time' ? 0 : s.opt.diff === 'pro' ? 1 : 3; this.acc = 0; this.ts = 1; this.state = 'intro'; this.introT = 0; this.cdT = 0; this.cd = 4; this.paused = false; this.input.reset(); this.rocket = null; this.shot = 'race'; this.finT = 0; this.driveT = 0; prog?.(0.95, '最終確認'); await this.warm();
+    this.skids.clear(); this.smoke.clear(); this.spark.clear(); this.hist = []; this.histT = 0; this.rewinds = nf || ev.mode === 'time' ? 0 : s.opt.diff === 'pro' ? 1 : 3; this.acc = 0; this.ts = 1; this.state = 'intro'; this.introT = 0; this.cdT = 0; this.cd = 4; this.paused = false; this.input.reset(); this.rocket = null; this.shot = 'race'; this.finT = 0; this.driveT = 0; prog?.(0.95, '最終確認'); await this.warm();
     this.audio.setTrack(ev.track); this.audio.duck(0.55); this.audio.startEngine(spec.id); this.audio.warm(R.cars.map(c => c.spec.id)); ui.raceStart(ev, R);
   }
-  beginCountdown() { if (this.state !== 'intro') return; this.state = 'grid'; this.cdT = 0; this.cd = 4; this.snapCam = true; ui.introEnd(); }
+  beginCountdown() { if (this.state !== 'intro' || this.ev.net && !net.canGo()) return; this.state = 'grid'; this.cdT = 0; this.cd = 4; this.snapCam = true; ui.introEnd(); }
   doRewind() {
     if (this.state !== 'run' || this.rewinds <= 0 || this.hist.length < 12 || this.R.player.done) { this.audio.play('no'); return; } this.rewinds--; this.state = 'rewind'; this.rwN = Math.min(this.hist.length - 1, 38); this.recCut(this.R.time - this.hist[this.hist.length - 1 - this.rwN].time); this.rwT = 0; this.audio.play('rewind'); ui.rewinding(true);
   }
   endRace() { this.audio.stopEngine(); this.audio.duck(1); this.state = 'menu'; this.R = null; this.clearCars(); }
 
   frame(now) {
-    const raw = Math.min(100, now - this.last); this.last = now; const dt = Math.min(0.05, raw / 1000); if (!this.world || this.busy) return; if (!document.hidden) this.adapt(raw);
+    const raw = Math.min(100, now - this.last); this.last = now; const dt = Math.min(0.05, raw / 1000); if (!this.world || this.busy) return;
+    if (!this.R && !ui.starting && ui.covered()) { if ((this.covT = (this.covT || 0) + dt) > 0.5) { this.input.tilt.step(dt); this.audio.demoStep(dt); return ui.frame?.(dt); } } else this.covT = 0; // 一面の画面で隠れている間は描かず、電池を節約する
+    if (!document.hidden) this.adapt(raw);
     if (!this.paused) { this.time += dt; this.input.tilt.step(dt); this.audio.demoStep(dt); if (this.state === 'replay') this.tickReplay(dt); else if (this.R) this.tickRace(dt); else if (this.show) { this.showT += dt; this.cars[0]?.sync(this.show, this.T, dt); this.menuCam(dt); } { const f = this.R ? this.R.player : this.show; this.world.update(dt, this.time, this.cam.position, f?.idx, this.shot === 'race' || !f ? 1 : Math.cos(wrapPi(Math.atan2(this.cl.x - this.cam.position.x, this.cl.z - this.cam.position.z) - this.T.psi[f.idx]))); } this.smoke.update(dt); this.spark.update(dt); }
     this.lightsUpdate(); if (this.wx) { const v = this.R?.player, f = v ? v.vx : 0; this.rv = this.rv || new V3(); if (v) this.rv.set(Math.sin(v.psi) * f, 0, Math.cos(v.psi) * f); else this.rv.set(0, 0, 0); this.wx.mesh.visible = !(v && this.T.tunnel[v.idx]); this.wx.set(this.time, this.cam.position, this.rv); }
     this.r.info.reset(); if (this.post && this.post.main) this.post.render(this.scene, this.cam, this.th, this.R && this.state === 'run' ? clamp((this.R.player.vx - 34) / 60, 0, 0.7) * 0.05 + (this.R.player.boosting ? 0.07 : 0) : 0); else { this.r.setRenderTarget(null); this.r.render(this.scene, this.cam); }
@@ -118,9 +120,9 @@ class Game {
   }
   tickRace(dt) {
     const R = this.R, P = R.player, T = this.T;
-    if (this.state === 'intro') { this.introT += dt; if (this.introT > 4.6) this.beginCountdown(); }
+    if (this.state === 'intro') { this.introT += dt; if (this.ev.net) { if (this.introT > 4.59) this.introT = 0; this.beginCountdown(); } else if (this.introT > 4.6) this.beginCountdown(); }
     if (this.state === 'grid') {
-      this.cdT += dt; const n = 4 - Math.floor(this.cdT / 0.85 + 0.35); this.input.read(dt, this.save.opt, this.inp, 0); if (this.save.opt.ctl === 'tilt') this.input.tilt.settle(dt); P.rpm = damp(P.rpm, P.spec.rl * (0.4 + 0.32 * (0.5 + 0.5 * Math.sin(this.time * 9))), 8, dt); P.thr = 0.6; if (this.inp.boost && !this.pb) this.rocket = this.cdT; this.pb = this.inp.boost;
+      if (this.ev.net) this.cdT = net.raceT() + NET.CD; else this.cdT += dt; const n = 4 - Math.floor(this.cdT / 0.85 + 0.35); this.input.read(dt, this.save.opt, this.inp, 0); if (this.save.opt.ctl === 'tilt') this.input.tilt.settle(dt); P.rpm = damp(P.rpm, P.spec.rl * (0.4 + 0.32 * (0.5 + 0.5 * Math.sin(this.time * 9))), 8, dt); P.thr = 0.6; if (this.inp.boost && !this.pb) this.rocket = this.cdT; this.pb = this.inp.boost;
       if (n < this.cd && n > 0) { this.cd = n; ui.count(n); this.audio.play('count'); } if (n <= 0) { this.state = 'run'; R.state = 'run'; this.goT = this.time; ui.count(0); this.audio.play('go'); this.audio.duck(1); this.vib(40); if (this.rocket != null && this.cdT - this.rocket < 0.32) this.rocketStart(); }
     }
     if (this.state === 'rewind') {
@@ -128,10 +130,12 @@ class Game {
     }
     if (this.state === 'run' || this.state === 'fin') {
       this.ts = damp(this.ts, this.state === 'fin' && this.finT < 1.1 ? 0.35 : 1, 3, dt); this.input.read(dt, this.save.opt, this.inp, P.vx); if (this.state === 'run' && this.inp.boost && !this.pb && this.time - this.goT < 0.28 && !this.rkt) this.rocketStart(); if (this.inp.boost && !this.pb && P.boost > 0.02 && this.state === 'run') { this.audio.play('boost'); this.vib(25); } this.pb = this.inp.boost;
-      this.acc += dt * this.ts; let n = 0; while (this.acc >= DT && n++ < 14) { this.acc -= DT; stepRace(R, this.inp, DT); this.recStep(R); this.driveT += DT; }
+      if (this.ev.net) { this.ts = 1; const e = net.raceT() - R.time - this.acc - dt; this.acc += e > 0.25 ? dt + e : e < -0.25 ? 0 : dt * (1 + clamp(e * 2, -0.06, 0.06)); if (this.acc > 1.2) { R.time += this.acc - 1.2; this.acc = 1.2; } } else this.acc += dt * this.ts; // 通信対戦では、全員の時計に合わせて進める
+      let n = 0; while (this.acc >= DT && n++ < (this.ev.net ? 150 : 14)) { this.acc -= DT; stepRace(R, this.inp, DT); this.recStep(R); this.driveT += DT; }
       if (this.state === 'run') { this.histT += dt * this.ts; if (this.histT > 0.1) { this.histT = 0; this.hist.push(snapRace(R)); if (this.hist.length > 90) this.hist.shift(); } if (this.ev.mode === 'time') { this.gT = (this.gT || 0) + dt * this.ts; if (this.gT > 0.1) { this.gT = 0; R.ghostRec.push(Math.round(P.lapT * 100), Math.round(P.x * 20), Math.round(P.z * 20), Math.round(P.psi * 500)); } } }
       this.events(R);
-      if (this.state === 'fin') { this.finT += dt; if (this.finT > 2.9 && !this.shown) { this.shown = true; ui.results(this.finish()); } }
+      if (this.state === 'fin') { this.finT += dt; if (this.finT > 2.9 && !this.shown) { this.shown = true; if (this.ev.net) ui.netRes(); else ui.results(this.finish()); } }
+      if (this.ev.net) net.sendState(dt);
     }
     const lead = this.state === 'run' || this.state === 'fin' ? this.acc : 0; this.sv = []; if (lead) for (const c of R.cars) { this.sv.push([c, c.x, c.y, c.z, c.psi]); const fs = Math.sin(c.psi), fc = Math.cos(c.psi), dx = (fs * c.vx - fc * c.vy) * lead, dz = (fc * c.vx + fs * c.vy) * lead; if (!c.air) c.y += (dx * T.tx[c.idx] + dz * T.tz[c.idx]) * T.grade[c.idx]; c.x += dx; c.z += dz; c.psi -= (c.r || 0) * lead; } // 物理の刻みの端数を補い、車もカメラも同じ時刻で描く
     for (const v of this.cars) { const c = v.c; if (c.gone) { v.root.visible = false; continue; } v.root.visible = true; v.sync(c, T, dt); this.carFx(c, dt); }
