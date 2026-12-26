@@ -1,6 +1,6 @@
 // ───────── 進行データとセーブ ─────────
 const SAVE_KEY = 'touge-record-v1';
-const DEFAULT_SAVE = () => ({ cr: 3000, cur: 'hayate', cars: { hayate: { up: {}, color: '#e9ebee' } }, stars: {}, best: {}, daily: {}, seen: {}, races: 0, wins: 0, drift: 0, rec: {}, medals: {}, cup: null, cups: 0, mig: 2,
+const DEFAULT_SAVE = () => ({ cr: 3000, cur: 'hayate', cars: { hayate: { up: {}, color: '#e9ebee' } }, stars: {}, best: {}, daily: {}, seen: {}, races: 0, wins: 0, drift: 0, rec: {}, medals: {}, cup: null, cups: 0, mig: 2, name: '', netw: 0,
   opt: { diff: 'easy', ctl: 'slide', accel: true, line: true, q: 'auto', bgm: 0.55, sfx: 0.9, cam: 0, swap: false, sens: 1, vib: true, gear: false, tsens: 1, tinv: false, level: true, vs: 'mix', rule: 'one' } });
 const OLD_PRICE = { mizuki: 9000, kurogane: 16000, raiden: 30000, shiranui: 56000, amatsu: 98000 };
 const Store = {
@@ -54,7 +54,7 @@ const RULES = {
   class: { n: '同クラス', d: '同じクラスの車が、それぞれの持ち味のまま競います。' },
   handi: { n: 'ハンデ戦', d: '性能はそのまま。速い車ほど後ろからスタートします。' },
 };
-const ruleOf = (s, e) => (!e.n ? null : e.boss ? 'bop' : e.rule || (s.opt.vs === 'one' ? 'one' : 'bop'));
+const ruleOf = (s, e) => (e.net ? e.rule : !e.n ? null : e.boss ? 'bop' : e.rule || (s.opt.vs === 'one' ? 'one' : 'bop'));
 const PAINT_SEQ = [7, 2, 4, 3, 5, 8, 1, 6, 10, 11, 0, 9];
 /* 出走表。レース前の画面と本番で同じ顔ぶれになるよう、種だけから決める */
 function makeField(s, e) {

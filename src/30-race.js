@@ -7,7 +7,7 @@ function makeRace(cfg) {
   const T = cfg.T, rng = makeRng(cfg.seed || 7);
   const player = makeCar(cfg.playerSpec);
   player.isPlayer = true; player.name = 'あなた';
-  const others = (cfg.rivals || []).map(r => { const c = makeCar(r.spec); c.name = r.name; c.ai = makeDriver(r.skill, rng); c.ai.boostOK = r.boost !== false; c.color = r.color; c.boss = r.boss; return c; });
+  const others = (cfg.rivals || []).map(r => { const c = makeCar(r.spec); c.name = r.name; c.ai = makeDriver(r.skill, rng); c.ai.boostOK = r.boost !== false; c.color = r.color; c.boss = r.boss; c.slot = r.slot; c.net = !!r.net; c.human = !!r.human; return c; });
   const grid = others.slice(); grid.splice(clamp(cfg.gridPos ?? others.length, 0, others.length), 0, player);
   const profs = new Map();
   for (const c of grid) { const k = c.spec.id + c.spec.grip.toFixed(3) + c.spec.vmax.toFixed(1) + c.spec.brake.toFixed(2); if (!profs.has(k)) profs.set(k, speedProfile(T, c.spec)); c.prof = profs.get(k); }
@@ -51,6 +51,7 @@ function stepRace(R, input, dt = DT) {
     if (c.draft > 0.3) c.boost = Math.min(1, c.boost + dt * 0.05 * c.draft);
   }
   for (const c of R.cars) {
+    if (c.net && !c.out) { netStep(c, T, R, dt); continue; } // 通信相手の車は、届いた走りをなぞるだけ
     if (c.out) { c.vx *= 1 - dt; c.vy = 0; if (!c.gone) { aiControl(c, c.ai || (c.ai = makeDriver(0.6, Math.random)), T, c.prof, R, dt, c.ctrl); c.ctrl.thr = 0; c.ctrl.brk = 0.5; stepCar(c, T, c.ctrl, dt); if (carSpeed(c) < 1 && c !== P) c.gone = true; } continue; }
     if (c === P && !c.done && !input.auto) {
       c.ctrl.thr = input.thr; c.ctrl.boost = input.boost; c.ctrl.hand = input.hand; c.ctrl.tap = input.brk;
@@ -90,7 +91,8 @@ function stepRace(R, input, dt = DT) {
   for (let i = 0; i < R.cars.length; i++) for (let j = i + 1; j < R.cars.length; j++) {
     const a = R.cars[i], b = R.cars[j];
     if (a.gone || b.gone || a.free > 0 || b.free > 0) continue;
-    const h = carsCollide(a, b);
+    if (cfg.net && (a.net && b.net || (a.human || b.human) && !cfg.hit || a.lag || b.lag)) continue; const q = a.net ? a : b.net ? b : null, k = q && [q.x, q.z, q.psi, q.vx, q.vy];
+    const h = carsCollide(a, b); if (q) [q.x, q.z, q.psi, q.vx, q.vy] = k; // 相手の車の動きは、相手の端末が決める
     if (h > 1.2 && (a === P || b === P)) { E.push({ t: 'bump', v: h }); P.hit = Math.max(P.hit, Math.min(0.7, h / 12)); }
   }
   // 順位
@@ -108,7 +110,7 @@ function stepRace(R, input, dt = DT) {
   }
 }
 function finishCar(R, c) {
-  c.done = true; c.place = ++R.finished; c.finishT = R.time;
+  c.done = true; c.place = ++R.finished; c.finishT = R.time; if (R.cfg.net) c.place = 1 + R.cars.filter(o => o !== c && !o.out && (o.done ? o.finishT <= c.finishT : o.net && o.prog >= R.laps * R.T.len)).length;
   if (c.isPlayer) { R.pos = c.place; if (c._ds > 60) { c.driftTotal += c._ds; c.driftBest = Math.max(c.driftBest, c._ds); c._ds = 0; } R.state = 'done'; R.events.push({ t: 'finish', place: c.place }); }
 }
 
