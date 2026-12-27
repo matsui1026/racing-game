@@ -15,9 +15,29 @@ const THEMES = {
     ground: ['#7d6638', '#927044', '#69663c'], litter: 1, rock: '#7b6a5a', hill: 66, asphalt: '#494a4e', wall: 'guard', center: 'yellow' },
   yuki: { sun: [0.62, 0.27, 0.5], sunC: '#ffd8c0', sunI: 3.1, hemiS: '#b9cbe8', hemiG: '#b9c0dc', hemiI: 1.25, env: 0.75, top: '#2f60a8', mid: '#9ab4dc', hor: '#ffe0d2', fog: '#d2d6e4', fogSun: '#efc0ac', fogD: 0.0015, cloud: 0.36, cloudC: '#ffe6da', cloudS: '#a9b6cf', expo: 0.86, ridge: '#a5aed4', fuji: 0.0, fujiAz: 0, bloom: 0.35,
     ground: ['#eef2fb', '#e2e9f6', '#d8e1f2'], rock: '#7e8296', hill: 60, asphalt: '#c3cbd9', wall: 'snow', center: 'none' },
-  wangan: { sun: [0.3, 0.7, 0.4], sunC: '#ffe9cf', sunI: 1.0, hemiS: '#7c86a6', hemiG: '#6a5a50', hemiI: 1.8, env: 0.9, top: '#04060f', mid: '#10162c', hor: '#544250', fog: '#221f2e', fogSun: '#262332', fogD: 0.0017, cloud: 0.25, cloudC: '#2c2744', cloudS: '#0b0d1c', expo: 1.1, ridge: '#141631', fuji: 0, fujiAz: 0, night: 1, bloom: 0.75,
+  wangan: { sun: [0.3, 0.7, 0.4], sunC: '#ffe9cf', sunI: 1.0, hemiS: '#7c86a6', hemiG: '#6a5a50', hemiI: 1.8, env: 0.9, top: '#04060f', mid: '#10162c', hor: '#544250', fog: '#221f2e', fogSun: '#262332', fogD: 0.0017, cloud: 0.25, cloudC: '#2c2744', cloudS: '#0b0d1c', expo: 1.1, ridge: '#141631', fuji: 0, fujiAz: 0, night: 1, city: 1, wet: 1, wx: 'drizzle', bloom: 0.75,
     ground: ['#14161d', '#171a22', '#12141a'], rock: '#20222c', hill: 0, asphalt: '#424348', wall: 'city', center: 'dash' },
+  mori: { sun: [-0.55, 0.42, 0.5], sunC: '#ffe2b8', sunI: 3.2, hemiS: '#c6d8de', hemiG: '#6b6a4c', hemiI: 1.35, env: 0.75, top: '#5a8ab6', mid: '#a6c2cc', hor: '#e6e8da', fog: '#bccabf', fogSun: '#fff0c8', fogD: 0.0036, cloud: 0.3, cloudC: '#ffffff', cloudS: '#b8c4cc', expo: 0.98, ridge: '#7c968e', fuji: 0, fujiAz: 0, bloom: 0.35,
+    ground: ['#5c6c38', '#6b773e', '#7a7046'], rock: '#6f675a', asphalt: '#4c4d4f', grav: '#8a7459', shoulder: '#85714f', wall: 'bank', center: 'none' },
+  tanada: { sun: [0.38, 0.78, 0.45], sunC: '#fff4de', sunI: 3.4, hemiS: '#b4dcff', hemiG: '#80904e', hemiI: 1.25, env: 0.8, top: '#1766c8', mid: '#66b2ec', hor: '#dcf0f6', fog: '#c4e2e4', fogSun: '#fbf6de', fogD: 0.0014, cloud: 0.36, cloudC: '#ffffff', cloudS: '#b4c8dc', expo: 0.92, ridge: '#6d9a8c', fuji: 0, fujiAz: 0, bloom: 0.25,
+    ground: ['#5f7c36', '#74903f', '#8c9650'], rock: '#8a8068', asphalt: '#5d5d5b', shoulder: '#7c8450', wall: 'stone', center: 'none' },
+  sakyu: { sun: [0.55, 0.42, -0.45], sunC: '#ffe8c4', sunI: 4.0, hemiS: '#bcd6f2', hemiG: '#d0a870', hemiI: 1.15, env: 0.7, top: '#2468bc', mid: '#88badf', hor: '#f8e4c0', fog: '#eed9b4', fogSun: '#fff0cc', fogD: 0.0016, cloud: 0.1, cloudC: '#ffffff', cloudS: '#d8cdb8', expo: 0.86, ridge: '#c8a67c', fuji: 0, fujiAz: 0, bloom: 0.3,
+    ground: ['#d8b67c', '#cda76c', '#e2c48e'], sand: 1, rock: '#b48c5c', asphalt: '#6a6660', grav: '#c49f6c', shoulder: '#d0ac74', wall: 'berm', center: 'none' },
+  kazan: { sun: [-0.62, 0.15, -0.5], sunC: '#ff8a4c', sunI: 2.9, hemiS: '#a898bc', hemiG: '#8a5a44', hemiI: 2.5, env: 1.0, top: '#1c2446', mid: '#5c4260', hor: '#ee8450', fog: '#785456', fogSun: '#e87c42', fogD: 0.0021, cloud: 0.4, cloudC: '#ee9670', cloudS: '#3c3246', expo: 1.18, ridge: '#40344a', fuji: 0, fujiAz: 0, bloom: 0.65,
+    ground: ['#5c5450', '#6b625c', '#4a4544'], lava: 1, rock: '#3e393a', asphalt: '#55565a', grav: '#6c6462', shoulder: '#5a5452', wall: 'guard', center: 'yellow', wx: 'ember' },
+  oval: { sun: [0.7, 0.17, -0.45], sunC: '#ffbe88', sunI: 3.0, hemiS: '#a4b4e0', hemiG: '#7c766a', hemiI: 1.6, env: 0.85, top: '#22407e', mid: '#8a88b8', hor: '#ffcaa0', fog: '#b8aab8', fogSun: '#ffd09c', fogD: 0.0011, cloud: 0.32, cloudC: '#ffd2b6', cloudS: '#7f7f9e', expo: 1.0, ridge: '#6a6c8c', fuji: 1.1, fujiAz: 0.4, bloom: 0.5,
+    ground: ['#6a7e44', '#7a8a4c', '#8a8a56'], rock: '#8a8272', asphalt: '#4b4c50', shoulder: '#6a7a48', wall: 'oval', center: 'none' },
+  minato: { sun: [0.35, 0.5, 0.6], sunC: '#bccbff', sunI: 0.75, hemiS: '#5e6a96', hemiG: '#7a543c', hemiI: 1.9, env: 0.85, top: '#060a1e', mid: '#141d40', hor: '#443a58', fog: '#24233a', fogSun: '#2c2c48', fogD: 0.0017, cloud: 0.18, cloudC: '#30304f', cloudS: '#0e1024', expo: 1.18, ridge: '#10152c', fuji: 0, fujiAz: 0, night: 1, wet: 1, wx: 'none', bloom: 0.75, lamp: [1.6, 1.0, 0.52, 1.0, 4.2, 12],
+    ground: ['#464e3a', '#50563e', '#565040'], rock: '#4c4844', asphalt: '#4c4c4f', shoulder: '#77726a', wall: 'stone', center: 'none' },
 };
+/* 時刻と天気。もとの光を差し替えて、同じ道の別の顔をつくる */
+function themeFor(def) {
+  const th = THEMES[def.theme], c = def.cond; if (!c || c === 'std' || !COND[c]) return th;
+  if (c === 'eve' && !th.night) return { ...th, sun: [-0.72, 0.2, -0.42], sunC: '#ffb070', sunI: 3.9, hemiS: '#a8acd0', hemiG: th.hemiG, hemiI: 1.35, env: 0.8, top: '#334f92', mid: '#ab8fa4', hor: '#ffc48c', fog: '#cfa694', fogSun: '#ffc074', fogD: th.fogD * 1.15, cloud: 0.36, cloudC: '#ffc4a0', cloudS: '#8a8098', expo: 1.02, ridge: '#74687e', bloom: 0.5 };
+  if (c === 'night' && !th.night) return { ...th, sun: [0.42, 0.55, -0.5], sunC: '#b6c6ff', sunI: 0.85, hemiS: '#5c6c9c', hemiG: '#34343c', hemiI: th.wall === 'snow' ? 0.8 : 1.35, env: 0.6, top: '#050916', mid: '#101935', hor: '#29304e', fog: '#161c30', fogSun: '#1e2640', fogD: th.fogD * 1.1, cloud: 0.2, cloudC: '#2a2f4a', cloudS: '#0c0f20', expo: 1.25, ridge: '#0e1326', fuji: 0, night: 1, bloom: 0.65 };
+  if (c === 'rain') return th.night ? { ...th, wet: 1, wx: 'rain', fogD: th.fogD * 1.35 } : { ...th, sunC: '#dfe6ee', sunI: 0.7, hemiS: '#c4ced8', hemiG: '#7c7c72', hemiI: 2.1, env: 1.0, top: '#66727f', mid: '#8a96a1', hor: '#a9b3ba', fog: '#9ba6ad', fogSun: '#a6b0b6', fogD: th.fogD * 1.8 + 0.0006, cloud: 0.62, cloudC: '#aeb7bf', cloudS: '#626b77', expo: 0.95, ridge: '#6e7a84', fuji: 0, wet: 1, wx: 'rain', bloom: 0.3 };
+  return th;
+}
 
 // フォグに太陽方向の色を混ぜる(標準シェーダの断片を差し替え)
 function patchFog(th) {
@@ -41,9 +61,9 @@ function skyMaterial(th, steps = 24, size = 1024) {
   const c = k => COL(th[k]);
   return new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
-    uniforms: { top: { value: c('top') }, mid: { value: c('mid') }, hor: { value: c('hor') }, fogC: { value: c('fog') }, fogS: { value: c('fogSun') }, sunC: { value: c('sunC') }, sun: { value: new V3(...th.sun).normalize() }, cc: { value: c('cloudC') }, cs: { value: c('cloudS') }, rid: { value: c('ridge') }, cloud: { value: th.cloud }, fuji: { value: th.fuji }, faz: { value: th.fujiAz }, night: { value: th.night || 0 }, px: { value: 1.7 / size } }, defines: { STEPS: steps },
+    uniforms: { top: { value: c('top') }, mid: { value: c('mid') }, hor: { value: c('hor') }, fogC: { value: c('fog') }, fogS: { value: c('fogSun') }, sunC: { value: c('sunC') }, sun: { value: new V3(...th.sun).normalize() }, cc: { value: c('cloudC') }, cs: { value: c('cloudS') }, rid: { value: c('ridge') }, cloud: { value: th.cloud }, fuji: { value: th.fuji }, faz: { value: th.fujiAz }, night: { value: th.night || 0 }, city: { value: th.city || 0 }, px: { value: 1.7 / size } }, defines: { STEPS: steps },
     vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 d;uniform vec3 top,mid,hor,fogC,fogS,sunC,sun,cc,cs,rid;uniform float cloud,fuji,faz,night,px;${GLSL_NOISE}
+    fragmentShader: `varying vec3 d;uniform vec3 top,mid,hor,fogC,fogS,sunC,sun,cc,cs,rid;uniform float cloud,fuji,faz,night,city,px;${GLSL_NOISE}
     float h31(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
     float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
     float den(vec3 p,int o){float hy=clamp((p.y-1.)/.62,0.,1.);float cv=smoothstep(.30,.72,vn(p.xz*.33+4.))*.5+cloud*.62;float a=.5,s=0.;vec3 q=p*1.55;for(int i=0;i<5;i++){if(i>=o)break;s+=a*n3(q);q=q*2.13+vec3(1.7,9.2,3.1);a*=.5;}s/=1.-pow(.5,float(o));
@@ -63,9 +83,9 @@ function skyMaterial(th, steps = 24, size = 1024) {
       if(fuji>.0){float da=az-faz;da=mod(da+3.14159,6.28318)-3.14159;float a=abs(da)/.40;float hh=.165*fuji*(1.-pow(clamp(a,0.,1.),.52));hh=min(hh,.118*fuji+.0035*vn(vec2(da*120.,2.)));hh+=.0022*fb(vec2(da*60.,0.));
         float k=smoothstep(hh+px,hh-px,y)*step(a,1.);if(k>0.){float rid1=vn(vec2(da*46.+sign(da)*y*70.,y*16.)),rid2=vn(vec2(da*150.+sign(da)*y*190.,y*30.));float gul=rid1*.65+rid2*.35;float line=.058*fuji+.045*(gul-.45);float side=smoothstep(-.09,.09,da*sign(sun.x+.001)+(gul-.5)*.10);
           vec3 sn=mix(cs*.80,mix(cc,vec3(1.),.5)*1.02,side*.85+gul*.2),rk=mix(rid*.55,rid*.88,side*.7+gul*.35);vec3 mt=mix(rk,sn,smoothstep(line-.006,line+.010,y));col=mix(col,mix(mt,fg,(1.-smoothstep(-.01,.115,y))*.72+.16),k);}}
-      for(int i=0;i<3;i++){float f=float(i);float n=rg(az,f),n2=rg(az+.006*sign(sun.x*cos(az)-sun.z*sin(az)+.0001),f);float r=(.082-.021*f)*(.28+1.15*n)*(1.-night*.75);float k=smoothstep(r+px,r-px,y);
+      for(int i=0;i<3;i++){float f=float(i);float n=rg(az,f),n2=rg(az+.006*sign(sun.x*cos(az)-sun.z*sin(az)+.0001),f);float r=(.082-.021*f)*(.28+1.15*n)*(1.-city*.75);float k=smoothstep(r+px,r-px,y);
         if(k>0.){float dp=(r-y);float sh=clamp(.5+(n-n2)*16.,0.,1.);float tx=fb(vec2(az*(90.+f*60.),y*(260.+f*120.)+f*5.));float rv=smoothstep(.35,.65,vn(vec2(az*38.+dp*60.*(tx-.3),dp*42.+f*3.)));sh=mix(sh,rv,.45);vec3 m=mix(rid,rid*.62,f/2.)*(.62+.62*sh)*(.86+.28*tx);col=mix(col,mix(m,fg,clamp(.60-.17*f+smoothstep(.03,.0,y)*.25,0.,1.)),k);}}
-      if(night>.5){for(int i=0;i<2;i++){float f=float(i);float w=150.-f*60.;float b=floor(az*w);float r=(.035+.075*h21(vec2(b,f+2.))*h21(vec2(b,9.)))*(1.+f*.5);
+      if(city>.5){for(int i=0;i<2;i++){float f=float(i);float w=150.-f*60.;float b=floor(az*w);float r=(.035+.075*h21(vec2(b,f+2.))*h21(vec2(b,9.)))*(1.+f*.5);
         if(y<r){vec2 g=vec2(fract(az*w)*6.,y*(420.-f*140.));float on=step(.62,h21(floor(g)+b*13.7+f));vec3 wc=mix(vec3(1.,.78,.45),vec3(.6,.8,1.),step(.6,h21(vec2(b,1.))));col=mix(vec3(.03,.034,.07),vec3(.09,.08,.15),1.-y/r)+wc*on*(.28+f*.3)*step(.004,y);}}}
       col=mix(col,mix(fogC,fogS,pow(sd,5.)*.8),1.-smoothstep(-.03,.02,y));
       gl_FragColor=vec4(col,1.);}`,
@@ -87,7 +107,8 @@ function grain(ctx, w, h, amt, rng, scale = 1) { // 粒状ノイズを重ねる
 }
 
 // 路面:横=道幅、縦=24m
-function roadTexture(th, def, aniso, big) {
+function roadTexture(th, def, aniso, big, kind = 'tar') {
+  if (kind === 'gravel' || kind === 'sand') return looseTexture(th, def, aniso, big, kind);
   const W = big ? 1024 : 512, H = big ? 2048 : 1024, z = W / 512, c = makeCanvas(W, H), g = c.getContext('2d'), rng = makeRng(def.seed);
   const mpx = W / (def.hw * 2), snow = def.theme === 'yuki';
   g.fillStyle = th.asphalt; g.fillRect(0, 0, W, H);
@@ -119,6 +140,19 @@ function roadTexture(th, def, aniso, big) {
   } else for (let i = 0; i < 260; i++) wrapBlob(rng() < 0.5 ? rng() * W * 0.13 : W - rng() * W * 0.13, rng() * H, 10 + rng() * 26, 14 + rng() * 34, 'rgba(246,249,255,.75)');
   grain(g, W, H, snow ? 12 : 26, rng, 1);
   return canvasTex(c, { aniso });
+}
+// 砂利道と砂の道:轍、中央の浮き石、にじむ縁
+function looseTexture(th, def, aniso, big, kind) {
+  const W = big ? 1024 : 512, H = big ? 2048 : 1024, z = W / 512, c = makeCanvas(W, H), g = c.getContext('2d'), rng = makeRng(def.seed + 9), sand = kind === 'sand', base = COL(th.grav || '#8a7a62'), css = (k, a) => { const q = base.clone().multiplyScalar(k); return `rgba(${[q.r, q.g, q.b].map(v => Math.min(255, Math.pow(Math.min(1, v), 1 / 2.2) * 255) | 0).join(',')},${a})`; };
+  g.fillStyle = css(1, 1); g.fillRect(0, 0, W, H);
+  const blob = (x, y, rx, ry, col) => { for (const o of [-H, 0, H]) { const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, col); gr.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); g.save(); g.translate(x, y + o); g.scale(rx, ry); g.fillStyle = gr; g.fillRect(-1, -1, 2, 2); g.restore(); } };
+  for (let i = 0; i < 70; i++) blob(rng() * W, rng() * H, (16 + rng() * 70) * z, (30 + rng() * 150) * z, css(rng() < 0.5 ? 0.62 : 1.5, 0.16 + rng() * 0.14));
+  // 轍は少しずつ左右に揺れる(縦の継ぎ目が合うように整数周期)
+  const sway = (y, k) => (Math.sin(y / H * TAU + k) * 7 + Math.sin(y / H * TAU * 3 + k * 2) * 3.5) * z;
+  for (const [u, k, w, a] of [[0.29, 1, 0.075, 0.5], [0.71, 1, 0.075, 0.5], [0.23, 2.4, 0.05, 0.3], [0.65, 2.4, 0.05, 0.3], [0.36, 4, 0.045, 0.26], [0.78, 4, 0.045, 0.26]]) for (let y = 0; y < H; y += 8) { const x = u * W + sway(y, k), q = g.createLinearGradient(x - w * W, 0, x + w * W, 0); q.addColorStop(0, css(0.6, 0)); q.addColorStop(0.5, css(sand ? 0.74 : 0.58, a)); q.addColorStop(1, css(0.6, 0)); g.fillStyle = q; g.fillRect(x - w * W, y, w * W * 2, 8.5); }
+  for (const [u, w] of [[0.5, 0.09], [0.07, 0.08], [0.93, 0.08]]) for (let i = 0; i < (sand ? 60 : 150); i++) blob(u * W + (rng() - 0.5) * w * 2 * W, rng() * H, (5 + rng() * 16) * z, (8 + rng() * 26) * z, css(1.55, 0.22)); // 掃き寄せられた浮き石
+  if (!sand) for (let i = 0; i < 2600 * z; i++) { const r = (0.7 + rng() * rng() * 2.6) * z, e = Math.abs(rng() - 0.5) * 2; g.fillStyle = css(0.5 + rng() * 1.7, 0.55); g.beginPath(); g.ellipse((rng() < 0.5 ? 0.5 + (rng() - 0.5) * 0.22 : rng() < 0.5 ? e * 0.16 : 1 - e * 0.16) * W, rng() * H, r, r * (0.7 + rng() * 0.5), rng() * 3, 0, 7); g.fill(); }
+  grain(g, W, H, sand ? 14 : 30, rng, 1); return canvasTex(c, { aniso });
 }
 function glowTexture() {
   const S = 128, c = makeCanvas(S, S), g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);

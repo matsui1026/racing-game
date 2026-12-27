@@ -4,7 +4,7 @@
    ・相手の車は netStep が「届いた位置 + 経過時間ぶんの予測」で動かす
    ・時計は部屋主に合わせ、全員が同じ瞬間にスタートする
    外から届く値は必ず検査してから使う */
-const NET = { V: 1, MAX: 8, CD: 0.85 * 3.65, HZ: 20, REC: 34, HOST: 'wss://0.peerjs.com/peerjs', PRE: 'touge-record-1-', WAIT: 40, LIMIT: 60,
+const NET = { V: 2, MAX: 8, CD: 0.85 * 3.65, HZ: 20, REC: 34, HOST: 'wss://0.peerjs.com/peerjs', PRE: 'touge-record-1-', WAIT: 40, LIMIT: 60,
   ICE: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }] };
 const NET_OK = !window.claude && !/claude/.test(location.hostname) && 'RTCPeerConnection' in window;
 const NET_RULES = {

@@ -55,8 +55,8 @@ function stepCar(c, T, ctrl, dt) {
   const sp = c.spec, i = c.idx;
   const V = Math.hypot(c.vx, c.vy), off = Math.abs(c.d) > T.hw + 0.4;
   c.off = off;
-  let surf = T.def.grip * (off ? 0.8 : 1);
-  if (T.def.grip < 0.9 && (sp.drive === '4WD' || sp.drive === 'FF')) surf *= 1.05;
+  const F = T.free, S = SURF[off ? (F ? F.surf : T.surf[i]) : T.surf[i]], loose = S.loose || (F && off ? 1 : 0);
+  const surf = F && off ? F.mu * (sp.drive === '4WD' || sp.drive === 'FF' ? 1.05 : 1) * (c.water ? 0.7 : 1) : muAt(T, i, sp.drive) * (off ? (loose ? 0.9 : 0.8) : 1);
   const mu = sp.grip * surf, A = c.air ? 0.02 : mu * (G + sp.df * V * V);
   // ステア応答
   const rate = Math.abs(ctrl.steer) < Math.abs(c.st) || ctrl.steer * c.st < 0 ? 9 : 5.2 * (sp.ag || 1);
@@ -89,24 +89,27 @@ function stepCar(c, T, ctrl, dt) {
   let vEff = vm;
   if (c.boosting) { aEng += 6.2 * Math.min(1, A / 9); vEff *= 1.13; }
   if (c.draft > 0) vEff *= 1 + 0.05 * c.draft;
-  const drag = (sp.power / sp.mass) * 1.0 / (vEff * vEff * vEff) * V * V * (1 - 0.35 * c.draft) + 0.25;
-  const grade = T.grade[i] * (Math.sin(c.psi) * T.tx[i] + Math.cos(c.psi) * T.tz[i]);
+  const drag = (sp.power / sp.mass) * 1.0 / (vEff * vEff * vEff) * V * V * (1 - 0.35 * c.draft) + 0.25 + S.rr * Math.min(1, V / 8) + (c.water ? 5 * Math.min(1, V / 10) : 0);
+  const grade = F ? c.sf || 0 : T.grade[i] * (Math.sin(c.psi) * T.tx[i] + Math.cos(c.psi) * T.tz[i]);
   const engBrake = thr < 0.05 ? 1.1 : 0;
-  let aBrk = brk * A * 0.98 * sp.brake;
-  if (V < 0.4 && thr < 0.05) { c.vx *= 0.9; c.vy *= 0.8; }
+  // 後退:止まったままブレーキを踏み続けると、ゆっくり下がる
+  if (ctrl.brk > 0.5 && c.canRev && c.vx < 0.6 && !c.air) c.revT = (c.revT || 0) + dt; else if (ctrl.brk <= 0.5) c.revT = 0;
+  const back = c.revT > 0.3, sg = c.vx < -0.05 ? -1 : 1; c.reversing = back;
+  let aBrk = back ? 0 : brk * A * 0.98 * sp.brake; if (back) { c.drift = 0; aEng = c.vx > -4.6 ? -Math.min(4.5, A * 0.6) : 0; }
+  if (V < 0.4 && thr < 0.05 && !back) { c.vx *= 0.9; c.vy *= 0.8; }
 
   // ドリフト入口:曲げながらブレーキを短く踏む/サイドブレーキ
   const tb = ctrl.tap || 0; // 本人のブレーキ入力だけを見る(補助ブレーキでは滑らせない)
   if (tb > 0.3) c.brkT += dt;
-  const tapped = tb <= 0.3 && c.lastBrk > 0.3 && c.brkT < 0.34;
+  const tapped = tb <= 0.3 && c.lastBrk > 0.3 && c.brkT < (loose ? 0.6 : 0.34);
   if (tb <= 0.3) c.brkT = 0;
   c.lastBrk = tb;
   if (c.driftLock > 0) c.driftLock -= dt;
-  if (!c.drift && !c.air && V > 13 && c.driftLock <= 0 && Math.abs(ctrl.steer) > 0.32 && (tapped || ctrl.hand)) {
+  if (!c.drift && !c.air && V > (loose ? 9 : 13) && c.driftLock <= 0 && Math.abs(ctrl.steer) > (loose ? 0.25 : 0.32) && (tapped || ctrl.hand)) {
     c.drift = Math.sign(ctrl.steer); c.driftHold = 0; c.driftTime = 0;
   }
 
-  const px = c.vx;
+  const px = c.vx, offD = F ? 0.9 : loose ? 1.6 : 2.6;
   if (c.air) {
     c.vx -= drag * dt; // 空中:姿勢維持
   } else if (c.drift) {
@@ -114,12 +117,12 @@ function stepCar(c, T, ctrl, dt) {
     const dir = c.drift, into = st * dir;
     let beta = Math.atan2(c.vy, Math.max(c.vx, 0.1));
     let course = c.psi - beta;
-    const want = into > -0.05 ? -dir * (0.27 + 0.36 * clamp(into, 0, 1)) * sp.drift : -dir * 0.06;
+    const want = into > -0.05 ? -dir * (0.27 + 0.36 * clamp(into, 0, 1)) * sp.drift * (loose ? 1.12 : 1) : -dir * 0.06;
     beta = damp(beta, want, into > -0.05 ? 4.6 : 3.2, dt);
     const om = dir * (A / Math.max(V, 8)) * clamp(0.62 + 0.42 * into, 0.12, 1.04);
     course -= om * dt;
-    const scrub = 1.9 * Math.abs(beta) + 0.9 * Math.abs(beta) * A / 10;
-    const nv = Math.max(0, V + (aEng * 0.92 - drag - engBrake - G * grade - scrub - aBrk * 0.75 - (off ? 3 : 0)) * dt);
+    const scrub = (loose ? 0.72 : 1) * 1.9 * Math.abs(beta) + 0.9 * Math.abs(beta) * A / 10;
+    const nv = Math.max(0, V + (aEng * 0.92 - drag - engBrake - G * grade - scrub - aBrk * 0.75 - (off ? offD : 0)) * dt);
     const np = course + beta;
     c.r = damp(c.r, -wrapPi(np - c.psi) / dt, 14, dt);
     c.psi = np; c.vx = nv * Math.cos(beta); c.vy = nv * Math.sin(beta); c.beta = beta;
@@ -129,7 +132,7 @@ function stepCar(c, T, ctrl, dt) {
       c.boost = Math.min(1, c.boost + Math.abs(beta) * dt * 0.42 * (sp.boost || 1));
     }
     c.driftHold = into < 0.12 ? c.driftHold + dt : 0;
-    if (nv < 9 || (c.driftHold > 0.16 && Math.abs(beta) < 0.1)) {
+    if (nv < (loose ? 6 : 9) || (c.driftHold > 0.16 && Math.abs(beta) < 0.1)) {
       // 逆に大きく切っていれば切り返し
       if (into < -0.45 && nv > 14) { c.drift = -dir; c.driftHold = 0; } else { c.drift = 0; c.driftLock = 0.2; c.r = om; }
     }
@@ -157,7 +160,7 @@ function stepCar(c, T, ctrl, dt) {
     const beta = Math.atan2(c.vy, vxs);
     if (Math.abs(beta) > 0.09) c.r += (beta - 0.09 * Math.sign(beta)) * 22 * dt;
     c.beta = beta;
-    let dvx = aEng - drag - engBrake * Math.min(1, V / 5) - G * grade - Math.abs(fyF * Math.sin(delta)) * 0.7 - (off ? 2.6 * Math.min(1, V / 8) : 0) + c.r * c.vy;
+    let dvx = aEng - (drag + engBrake * Math.min(1, V / 5) + (off ? offD * Math.min(1, V / 8) : 0)) * sg - G * grade - Math.abs(fyF * Math.sin(delta)) * 0.7 + c.r * c.vy;
     c.vx += dvx * dt;
     if (aBrk > 0) { const lat = Math.min(0.9, Math.abs(ayT) / A), dv = aBrk * Math.sqrt(1 - lat * lat * 0.75) * dt; c.vx = c.vx > 0 ? Math.max(0, c.vx - dv) : Math.min(0, c.vx + dv); }
     c.psi -= c.r * dt;
@@ -173,6 +176,7 @@ function stepCar(c, T, ctrl, dt) {
   c.x += (fs * c.vx - fc * c.vy) * dt; c.z += (fc * c.vx + fs * c.vy) * dt;
   c.wheelA += c.vx * dt / 0.33;
   trackUpdate(c, T);
+  if (F) { F.step(c, T, dt); } else {
   // 上下動・ジャンプ
   const gy = surfaceY(T, c.idx, c.x, c.z);
   if (c.air) {
@@ -185,13 +189,14 @@ function stepCar(c, T, ctrl, dt) {
   }
   // 壁
   wallCollide(c, T);
+  }
   c.roll = damp(c.roll, clamp(c.ay / G, -1.6, 1.6) * 0.042, 7, dt);
   c.pitch = damp(c.pitch, clamp(-c.ax / G, -1.2, 1.2) * 0.026, 7, dt);
   c.hit = Math.max(0, c.hit - dt * 3); c.wall = Math.max(0, c.wall - dt * 4);
 }
 
 function trackUpdate(c, T) {
-  const old = c.idx; c.idx = locate(T, c.x, c.z, old);
+  const old = c.idx; c.idx = T.free ? T.free.idx(c.x, c.z, old) : locate(T, c.x, c.z, old);
   const di = c.idx - old;
   if (di < -T.N / 2) c.lap++; else if (di > T.N / 2) c.lap--;
   const i = c.idx, dx = c.x - T.x[i], dz = c.z - T.z[i];
@@ -257,7 +262,7 @@ function pursuit(c, T, off, look) {
   const tx = T.x[j] + T.nx[j] * off - c.x, tz = T.z[j] + T.nz[j] * off - c.z;
   const ang = -wrapPi(Math.atan2(tx, tz) - (c.psi - c.beta * 0.7));
   const k = 2 * Math.sin(ang) / Math.hypot(tx, tz);
-  const A = c.spec.grip * T.def.grip * (G + c.spec.df * V * V), f = clamp(k * V * V / A, -1.3, 1.3);
+  const A = c.spec.grip * T.mu[c.idx] * (G + c.spec.df * V * V), f = clamp(k * V * V / A, -1.3, 1.3);
   const geo = (WB * A * 0.95) / Math.max(V * V, 30) + 0.105;
   const need = k * WB + 0.105 * Math.sign(f) * (Math.abs(f) < 0.98 ? Math.tan(Math.asin(Math.min(0.98, Math.abs(f))) / 1.42) / 1.75 : 1);
   return clamp(need / Math.min(0.56, geo), -1, 1);
@@ -285,7 +290,7 @@ function aiControl(c, ai, T, prof, race, dt, out) {
   } else if (ai.sideT <= 0) ai.want = null;
   const look = 7 + V * 0.42, j = (c.idx + Math.round(look / T.ds)) % T.N;
   ai.wob += dt * 0.35;
-  const base = clamp(T.line[j] + ai.bias * (1.15 - ai.skill) * 2 + (vnoise(ai.wob, 3.3) - 0.5) * 1.2 * (1.05 - ai.skill) * 3, -T.hw + 1.2, T.hw - 1.2);
+  const base = clamp((ai.lane ?? T.line[j]) + ai.bias * (1.15 - ai.skill) * 2 + (vnoise(ai.wob, 3.3) - 0.5) * 1.2 * (1.05 - ai.skill) * 3, -T.hw + 1.2, T.hw - 1.2);
   ai.off = damp(ai.off, (ai.want ?? base) - base, 2.2, dt);
   out.steer = pursuit(c, T, base + ai.off, look);
   let vt = prof[(c.idx + Math.round(V * 0.1 / T.ds)) % T.N] * ai.skill * (ai.band || 1);

@@ -86,8 +86,9 @@ class GameAudio {
     const sp = c.spec.tl ? c.spool : 0; S(e.o.frequency, E.ev ? 1400 + 6200 * u : 2400 + 6800 * sp); S(e.og.gain, E.ev ? 0.004 + 0.012 * th * u : (E.tb || 0) * sp * sp * (0.25 + 0.75 * th) * 0.016);
     e.bt -= 0.016; if (E.bov && e.th0 > 0.5 && th < 0.35 && sp > 0.55 && e.bt <= 0) { this.blow(E.bov, Math.min(1, 0.5 + sp * 0.5) * (c.shiftT > 0 ? 0.55 : 1)); e.bt = 0.5; }
     if (E.pop && (th < 0.12 || c.shiftT > 0) && u > 0.42 && Math.random() < E.pop * 0.13) { this.bang(0.35 + Math.random() * 0.4); c.pop = 0.07; } e.th0 = damp(e.th0, th, 14, 0.016);
-    const sl = clamp(c.slip, 0, 1) * (V > 5 ? 1 : 0) * (T.def.theme === 'yuki' ? 0.12 : 1); S(this.sq1.g.gain, sl * 0.55); S(this.sq2.g.gain, sl * sl * 0.4); S(this.sq1.b.frequency, 900 + V * 7 + sl * 200); S(this.sq2.b.frequency, 1500 + V * 9);
-    S(this.wind.g.gain, Math.min(0.34, V * V * 0.00009)); S(this.wind.b.frequency, 300 + V * 16); S(this.road.g.gain, Math.min(0.5, V * 0.006) * (c.off ? 2.4 : 1) * (c.air ? 0 : 1)); S(this.road.b.frequency, c.off ? 420 : T.def.theme === 'yuki' ? 520 : 190);
+    const ls = c.off ? (T.free ? T.free.surf > 0 : T.def.theme !== 'wangan') : T.surf[c.idx] > 0, sl = clamp(c.slip, 0, 1) * (V > 5 ? 1 : 0) * (T.def.theme === 'yuki' ? 0.12 : ls ? 0.07 : c.air ? 0 : 1); // 砂利の上では、タイヤは鳴かずに石がはぜる
+    if (ls && !c.air && V > 6 && Math.random() < Math.min(0.5, V * 0.012 + c.slip * 0.3)) this.burst('bandpass', 900 + Math.random() * 3200, 0.018 + Math.random() * 0.03, 0.05 + Math.random() * 0.13, 0, this.sfx, 3); S(this.sq1.g.gain, sl * 0.55); S(this.sq2.g.gain, sl * sl * 0.4); S(this.sq1.b.frequency, 900 + V * 7 + sl * 200); S(this.sq2.b.frequency, 1500 + V * 9);
+    S(this.wind.g.gain, Math.min(0.34, V * V * 0.00009)); S(this.wind.b.frequency, 300 + V * 16); S(this.road.g.gain, Math.min(0.5, V * 0.006) * (ls ? 2.5 : c.off ? 2.4 : 1) * (1 + (ls ? c.slip * 0.8 : 0)) * (c.air ? 0 : 1)); S(this.road.b.frequency, ls ? 620 + c.slip * 500 : c.off ? 420 : T.def.theme === 'yuki' ? 520 : 190);
     S(this.scr.g.gain, c.wall > 0.6 && V > 6 ? 0.3 : 0, 0.02); S(this.bst.g.gain, c.boosting ? 0.5 : 0, 0.05); S(this.bst.b.frequency, c.boosting ? 1500 : 500, 0.25); S(this.rev.gain, T.tunnel[c.idx] ? 0.5 : 0, 0.12);
     if (near) { const g = clamp(1 - near.dist / 34, 0, 1); if (g > 0.05) this.rival(near.id); S(e.rg.gain, g * g * (e.rE?.ev ? 0.12 : 0.34)); if (e.rs) S(e.rs.playbackRate, (e.rE.ev ? 0.25 + near.u * 1.9 : near.rpm / 3000) * (1 + near.rel * 0.0032)); if (e.pan.pan) S(e.pan.pan, clamp(near.side / 6, -0.9, 0.9)); } else S(e.rg.gain, 0);
     if (c.gear > (this.lg ?? 0) && th > 0.4) this.burst('highpass', 2300, 0.13, 0.1); this.lg = c.gear;
@@ -105,6 +106,7 @@ class GameAudio {
       case 'go': T1(1240, 0.55, 0.22, 'square'); this.burst('highpass', 1800, 0.4, 0.12); break;
       case 'hit': this.burst('lowpass', 240, 0.26, 0.9 * p); this.burst('bandpass', 1900, 0.12, 0.45 * p); T1(95, 0.16, 0.3 * p, 'sine', 0, this.sfx, 45); break;
       case 'land': this.burst('lowpass', 150, 0.2, 0.7 * p); break;
+      case 'splash': this.burst('bandpass', 1300, 0.42, 0.6 * p, 0, this.sfx, 0.5); this.burst('highpass', 3600, 0.3, 0.26 * p); this.burst('lowpass', 260, 0.16, 0.4 * p); break;
       case 'boost': this.burst('bandpass', 900, 0.5, 0.5); T1(180, 0.4, 0.14, 'sawtooth', 0, this.sfx, 620); break;
       case 'up': T1(784, 0.07, 0.13, 'triangle'); T1(1175, 0.12, 0.13, 'triangle', 0.07); break;
       case 'down': T1(440, 0.12, 0.1, 'triangle', 0, this.sfx, 330); break;
@@ -147,8 +149,12 @@ const _ = 0, MEL = [
   [76, _, _, _, 79, _, 76, _, _, _, 74, _, 72, _, _, _, 74, _, _, _, _, _, 71, _, _, _, 67, _, _, _, _, _, 72, _, _, _, 76, _, 74, _, _, _, 72, _, 69, _, _, _, 71, _, _, _, 74, _, _, _, 79, _, _, _, _, _, _, _],
 ], CH = [[[57, 0, 3, 7], [53, 0, 4, 7], [55, 0, 4, 7], [52, 0, 3, 7]], [[53, 0, 4, 7], [55, 0, 4, 7], [57, 0, 3, 7], [52, 0, 4, 7]], [[53, 0, 4, 7, 11], [52, 0, 3, 7, 10], [50, 0, 3, 7, 10], [55, 0, 4, 7, 10]]];
 const FORM = [{ c: 0, a: 1, h: 1 }, { c: 0, m: 0, h: 1, a: 1 }, { c: 1, m: 1, p: 1, b16: 1, h: 1 }, { c: 0, m: 2, h: 1, p: 1 }, { c: 1, m: 1, p: 1, a: 1, b16: 1, h: 1 }];
+const FORM2 = [{ c: 1, p: 1, h: 1 }, { c: 0, m: 0, p: 1, h: 1 }, { c: 0, m: 2, a: 1, h: 1 }, { c: 1, m: 1, p: 1, b16: 1, h: 1 }, { c: 1, m: 1, p: 1, a: 1, b16: 1, h: 1 }], FORM3 = [{ c: 0, b16: 1, h: 1 }, { c: 0, a: 1, b16: 1, h: 1 }, { c: 0, m: 0, b16: 1, h: 1 }, { c: 1, m: 1, p: 1, a: 1, h: 1 }, { c: 0, m: 2, b16: 1, a: 1, h: 1 }];
 const SONGS = {
   menu: { bpm: 98, key: 0, calm: 1, chords: [CH[2]], mel: [MEL[3], MEL[3]], form: [{ m: 0 }, { m: 1 }], bassP: [1, 0, 0, 1, 0, 0, 2, 0, 1, 0, 0, 3, 0, 0, 2, 0] },
   coast: { bpm: 148, key: 0, chords: CH, mel: MEL, form: FORM }, sakura: { bpm: 144, key: 3, chords: CH, mel: [MEL[2], MEL[1], MEL[0]], form: FORM }, maple: { bpm: 158, key: -2, chords: CH, mel: [MEL[1], MEL[0], MEL[2]], form: FORM },
   yuki: { bpm: 140, key: 5, chords: CH, mel: [MEL[2], MEL[0], MEL[1]], form: FORM }, wangan: { bpm: 154, key: -4, chords: CH, mel: [MEL[0], MEL[2], MEL[1]], form: FORM },
+  mori: { bpm: 164, key: -5, chords: [CH[0], CH[0]], mel: [MEL[2], MEL[0], MEL[1]], form: FORM3 }, tanada: { bpm: 136, key: 7, chords: [CH[1], CH[2]], mel: [MEL[0], MEL[1], MEL[2]], form: FORM2 }, sakyu: { bpm: 150, key: 2, chords: [CH[0], CH[1]], mel: [MEL[2], MEL[1], MEL[0]], form: FORM3 },
+  kazan: { bpm: 166, key: -7, chords: [CH[0], CH[1]], mel: [MEL[1], MEL[2], MEL[0]], form: FORM2 }, oval: { bpm: 170, key: 0, chords: [CH[1], CH[0]], mel: [MEL[1], MEL[0], MEL[2]], form: FORM3 }, minato: { bpm: 142, key: 1, chords: CH, mel: [MEL[2], MEL[1], MEL[0]], form: FORM2 },
+  drive: { bpm: 90, key: 5, calm: 1, chords: [CH[2]], mel: [MEL[3], MEL[2]], form: [{ m: 0 }, { m: 0 }, { m: 1 }], bassP: [1, 0, 0, 0, 0, 0, 1, 0, 2, 0, 0, 0, 3, 0, 0, 0] },
 };

@@ -6,14 +6,14 @@ const DT = 1 / 120;
 function makeRace(cfg) {
   const T = cfg.T, rng = makeRng(cfg.seed || 7);
   const player = makeCar(cfg.playerSpec);
-  player.isPlayer = true; player.name = 'あなた';
+  player.isPlayer = true; player.canRev = true; player.name = 'あなた';
   const others = (cfg.rivals || []).map(r => { const c = makeCar(r.spec); c.name = r.name; c.ai = makeDriver(r.skill, rng); c.ai.boostOK = r.boost !== false; c.color = r.color; c.boss = r.boss; c.slot = r.slot; c.net = !!r.net; c.human = !!r.human; return c; });
   const grid = others.slice(); grid.splice(clamp(cfg.gridPos ?? others.length, 0, others.length), 0, player);
   const profs = new Map();
   for (const c of grid) { const k = c.spec.id + c.spec.grip.toFixed(3) + c.spec.vmax.toFixed(1) + c.spec.brake.toFixed(2); if (!profs.has(k)) profs.set(k, speedProfile(T, c.spec)); c.prof = profs.get(k); }
   if (cfg.back) { others.forEach((c, i) => (c.hb = cfg.back[i + 1])); player.hb = cfg.back[0]; grid.sort((a, b) => a.hb - b.hb); } // ハンデ戦:遅い車ほど前
   grid.forEach((c, n) => {
-    const back = cfg.mode === 'time' || cfg.mode === 'drift' ? 60 : 7 + n * 7.5 + (c.hb || 0);
+    const back = cfg.mode === 'time' || cfg.mode === 'drift' || cfg.mode === 'rally' ? 60 : 7 + n * 7.5 + (c.hb || 0);
     placeCar(c, T, mod(T.N - Math.round(back / T.ds), T.N), others.length ? (n % 2 ? 1 : -1) * Math.min(2.3, T.hw * 0.42) : 0);
     c.lap = -1; trackUpdate(c, T); c.lapT = 0; c.laps = []; c.best = null; c.done = false; c.out = false; c.ctrl = { steer: 0, thr: 0, brk: 0, boost: false, hand: false }; c.maxLap = 0; c.top = 0; c.hits = 0; c.driftBest = 0; c.driftTotal = 0; c.passes = 0; c.wrongT = 0;
   });
@@ -42,7 +42,7 @@ function assistBrake(c, T, prof, brk, level) {
 function stepRace(R, input, dt = DT) {
   const { T, cfg, player: P } = R, E = R.events;
   if (R.state === 'grid') return;
-  R.time += dt;
+  R.time += dt; if (cfg.mode === 'drive') return stepRoam(R, input, dt);
   // スリップストリーム
   for (const c of R.cars) {
     let dr = 0;
@@ -109,6 +109,20 @@ function stepRace(R, input, dt = DT) {
     }
   }
 }
+/* 自由ドライブ:順位も周回もない。町の車は道をのんびり流す */
+function stepRoam(R, input, dt) {
+  const { T, player: P } = R, E = R.events;
+  for (const c of R.cars) {
+    if (c === P) { Object.assign(c.ctrl, { thr: input.thr, brk: input.brk, boost: input.boost, hand: input.hand, tap: input.brk, steer: input.steer }); if (input.auto) aiControl(c, c.ai || (c.ai = makeDriver(0.8, () => 0.5)), T, c.prof, R, dt, c.ctrl); c.boost = Math.min(1, c.boost + dt * 0.02); }
+    else { if (c.net) { netStep(c, T, R, dt); continue; } c.free = Math.max(0, (c.free || 0) - dt); c.jam = carSpeed(c) < 3 ? (c.jam || 0) + dt : 0; if (c.jam > 2.5) { const p = Math.hypot(c.x - P.x, c.z - P.z) > 90; if (p) placeCar(c, T, c.idx, 0); c.free = 2.4; c.jam = 0; } aiControl(c, c.ai, T, c.prof, R, dt, c.ctrl); c.ctrl.boost = false; c.ctrl.tap = 0; }
+    stepCar(c, T, c.ctrl, dt);
+  }
+  if (P.drift) { P._ds = P.driftScore; P._dl = 0; } else if (P._ds) { P._dl += dt; if (P._dl > 0.7) { if (P._ds > 60) E.push({ t: 'drift', v: P._ds }); P.driftBest = Math.max(P.driftBest, P._ds); R.drive.rec.drift = Math.max(R.drive.rec.drift, P._ds); P.driftScore = 0; P._ds = 0; } }
+  for (let i = 0; i < R.cars.length; i++) for (let j = i + 1; j < R.cars.length; j++) { const a = R.cars[i], b = R.cars[j]; if (a.free > 0 || b.free > 0 || a.net || b.net) continue; const h = carsCollide(a, b); if (h > 1.2 && (a === P || b === P)) { E.push({ t: 'bump', v: h }); P.hit = Math.max(P.hit, Math.min(0.7, h / 12)); } }
+  stepDrive(R, dt);
+}
+/* いちばん近い道へ戻す */
+function toRoad(R) { const P = R.player, T = R.T; let i = P.idx; for (let k = 0; k < 40 && Math.abs(T.k[i]) > 0.012; k++) i = (i + 1) % T.N; const f = Math.cos(P.psi - T.psi[i]) < 0; placeCar(P, T, i, 0); if (f) P.psi = wrapPi(P.psi + Math.PI); P.sunk = P.off = false; P.sf = P.sr = 0; P.gy0 = P.y; P.airT = 0; }
 function finishCar(R, c) {
   c.done = true; c.place = ++R.finished; c.finishT = R.time; if (R.cfg.net) c.place = 1 + R.cars.filter(o => o !== c && !o.out && (o.done ? o.finishT <= c.finishT : o.net && o.prog >= R.laps * R.T.len)).length;
   if (c.isPlayer) { R.pos = c.place; if (c._ds > 60) { c.driftTotal += c._ds; c.driftBest = Math.max(c.driftBest, c._ds); c._ds = 0; } R.state = 'done'; R.events.push({ t: 'finish', place: c.place }); }

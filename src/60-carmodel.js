@@ -342,7 +342,8 @@ class CarVisual {
   sync(c, T, dt) { // 物理状態 → 表示姿勢
     const i = c.idx, r = this.root; const cr = Math.cos(wrapPi(c.psi - T.psi[i])), sr = Math.sin(wrapPi(c.psi - T.psi[i]));
     const pg = c.air ? 0 : T.grade[i], bk = c.air ? 0 : T.bank[i]; // 進行方向の勾配+横傾斜
-    this.gp = damp(this.gp ?? pg, pg * cr - bk * sr, 14, dt); this.gr = damp(this.gr ?? bk, bk * cr + pg * sr, 14, dt);
+    if (T.free) { this.gp = damp(this.gp ?? 0, c.air ? clamp((c.vyUp || 0) / Math.max(9, c.vx), -0.5, 0.45) * 0.8 : c.sf || 0, c.air ? 3 : 16, dt); this.gr = damp(this.gr ?? 0, c.air ? 0 : c.sr || 0, c.air ? 1.5 : 14, dt); }
+    else { this.gp = damp(this.gp ?? pg, pg * cr - bk * sr, 14, dt); this.gr = damp(this.gr ?? bk, bk * cr + pg * sr, 14, dt); }
     r.position.set(c.x, c.y, c.z); r.rotation.set(-Math.atan(this.gp), c.psi, -Math.atan(this.gr), 'YXZ');
     this.body.rotation.set(c.pitch * 1.0, 0, -c.roll); this.body.position.y = 0.012 * Math.sin(c.wheelA * 0.7) * clamp(c.vx / 60, 0, 1);
     const st = c.drift ? clamp(-c.beta * 0.9, -0.6, 0.6) : -c.st * clamp(5 / Math.max(5, c.vx * 0.5), 0.14, 0.5);

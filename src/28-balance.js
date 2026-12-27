@@ -1,10 +1,10 @@
 // ───────── 性能調整:推定ラップタイムがそろうように、車ごとの出力とグリップを変える ─────────
 // 減速の限界(speedProfile)に、加速の限界を重ねて1周の時間を見積もる
-function lapEst(T, spec, prof = speedProfile(T, spec)) {
-  const N = T.N, pw = spec.power / spec.mass, mu = spec.grip * T.def.grip * (T.def.grip < 0.9 && (spec.drive === '4WD' || spec.drive === 'FF') ? 1.05 : 1), tr = DRIVE_TRACTION[spec.drive], cv = pw / spec.vmax ** 3, k0 = spec.tq === 'big' || spec.tq === 'ev' ? 1.0 : spec.tq === 'tb' ? 0.94 : spec.tq === 'vt' ? 0.97 : 0.96, lag = 1 - (spec.sh ?? 0.13) * 0.12;
+function lapEst(T, spec, prof = speedProfile(T, spec), out) { // out を渡すと、各地点の通過時刻も書き込む
+  const N = T.N, pw = spec.power / spec.mass, tr = DRIVE_TRACTION[spec.drive], cv = pw / spec.vmax ** 3, k0 = spec.tq === 'big' || spec.tq === 'ev' ? 1.0 : spec.tq === 'tb' ? 0.94 : spec.tq === 'vt' ? 0.97 : 0.96, lag = 1 - (spec.sh ?? 0.13) * 0.12;
   let v = prof[0], t = 0;
   for (let r = 0; r < 2; r++) { t = 0; for (let i = 0; i < N; i++) {
-    const a = Math.min(pw * k0 * lag / Math.max(v, 5), 11, mu * (G + spec.df * v * v) * tr) - cv * v * v - 0.25 - G * T.grade[i];
+    if (out) out[i] = t; const mu = spec.grip * muAt(T, i, spec.drive), a = Math.min(pw * k0 * lag / Math.max(v, 5), 11, mu * (G + spec.df * v * v) * tr) - cv * v * v - 0.25 - SURF[T.surf[i]].rr - G * T.grade[i];
     const nv = Math.min(prof[(i + 1) % N], Math.sqrt(Math.max(9, v * v + 2 * a * T.ds))); t += T.ds / Math.max(3, (v + nv) / 2); v = nv; } }
   return t;
 }
