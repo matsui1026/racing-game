@@ -27,35 +27,39 @@ function groundDetail(aniso, snow) { // R=草(明度) G=砂利・土(明度) BA=
   }, aniso, snow ? 0.5 : 0.8);
 }
 const GLSL_PERT = 'vec3 pertW(vec3 n,vec2 t,float k){vec3 w=vec3(t.x,0.,t.y)*k;return normalize(n+(viewMatrix*vec4(w,0.)).xyz);}';
-function roadMaterial(th, def, Q, night, snow) {
-  const M = new THREE.MeshStandardMaterial({ map: roadTexture(th, def, Q.aniso, Q.clear), vertexColors: true, roughness: night ? 0.55 : snow ? 0.75 : 0.9, metalness: 0, envMapIntensity: night ? 1.25 : snow ? 0.7 : 0.6 }), det = (M.userData.det = snow ? groundDetail(Q.aniso, true) : asphaltDetail(Q.aniso));
+function roadMaterial(th, def, Q, night, snow, kind = 'tar') { // night:濡れた路面
+  const loose = kind === 'gravel' || kind === 'sand', city = !!th.city; if (loose) night = night && kind === 'gravel';
+  const M = new THREE.MeshStandardMaterial({ map: roadTexture(th, def, Q.aniso, Q.clear, kind), vertexColors: true, roughness: night ? 0.55 : snow ? 0.75 : loose ? 0.96 : 0.9, metalness: 0, envMapIntensity: night ? (city ? 1.25 : 0.95) : snow ? 0.7 : loose ? 0.4 : 0.6 }), det = (M.userData.det = snow || loose ? groundDetail(Q.aniso, snow) : asphaltDetail(Q.aniso));
   M.onBeforeCompile = s => {
     s.uniforms.uDet = { value: det }; s.uniforms.uM = { value: new THREE.Vector2(def.hw * 2, 24) };
     s.vertexShader = 'varying vec3 wP_;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nwP_=position;');
     s.fragmentShader = `varying vec3 wP_;uniform sampler2D uDet;uniform vec2 uM;vec4 dt1,dt2;float wear_,wet_;${GLSL_PERT}${GLSL_NOISE}\n` + s.fragmentShader.replace('#include <map_fragment>', `
-      vec2 mu=vMapUv*uM;dt1=texture2D(uDet,mu/${snow ? '3.1' : '1.35'});dt2=texture2D(uDet,mu.yx/${snow ? '11.' : '6.7'});vec4 sampledDiffuseColor=texture2D(map,vMapUv);
+      vec2 mu=vMapUv*uM;dt1=texture2D(uDet,mu/${snow ? '3.1' : kind === 'sand' ? '5.2' : loose ? '2.7' : '1.35'});dt2=texture2D(uDet,mu.yx/${snow ? '11.' : '6.7'});vec4 sampledDiffuseColor=texture2D(map,vMapUv);
       float mac=fb(wP_.xz*.045);float mac2=vn(wP_.xz*.5);float bright_=max(sampledDiffuseColor.r,sampledDiffuseColor.b);
       wear_=smoothstep(.1,.0,abs(abs(vMapUv.x-.5)-.245));
       ${snow ? 'diffuseColor*=sampledDiffuseColor;diffuseColor.rgb*=.72+.42*dt1.r+.12*(dt2.r-.7);'
+        : kind === 'sand' ? 'float rp_=sin((wP_.x*.8+wP_.z*.6)*7.+fb(wP_.xz*.35)*9.);diffuseColor.rgb*=sampledDiffuseColor.rgb*(.84+.30*mac)*(.80+.42*dt1.g)*(1.+.05*rp_);'
+        : loose ? 'diffuseColor.rgb*=sampledDiffuseColor.rgb*(.74+.52*mac)*(.88+.22*mac2)*(.34+1.32*dt1.g)*(.80+.42*dt2.g);'
         : `float pnt=smoothstep(.34,.6,bright_);vec3 b_=sampledDiffuseColor.rgb*(.80+.45*mac)*(.93+.14*mac2);b_*=mix(.56+.92*dt1.r,.90+.16*dt1.r,pnt)*(.86+.3*dt2.r);diffuseColor.rgb*=b_;`}
-      wet_=${night ? 'smoothstep(.42,.62,fb(wP_.xz*.11+3.))*.9+.1' : '0.'};`)
-      .replace('#include <roughnessmap_fragment>', night ? 'float roughnessFactor=mix(.52,.09,wet_)+dt1.r*.12*(1.-wet_);' : `float roughnessFactor=clamp(roughness*(.80+.28*dt1.g)-wear_*.10,.05,1.);`)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{float fd=1.-smoothstep(8.,70.,length(vViewPosition));vec2 t_=(dt1.ba-.5)*-2.;normal=pertW(normal,t_,${snow ? '.5' : night ? '.3' : '.62'}*(.25+.75*fd)*(1.-wet_));${night ? 'normal=pertW(normal,(vec2(vn(wP_.xz*3.1),vn(wP_.xz*3.1+9.))-.5),.035);' : ''}}`);
+      wet_=${night ? (loose ? 'smoothstep(.50,.66,fb(wP_.xz*.16+3.))*.85' : 'smoothstep(.42,.62,fb(wP_.xz*.11+3.))*.9+.1') : '0.'};${night && loose ? 'diffuseColor.rgb*=.62-.22*wet_;' : ''}`)
+      .replace('#include <roughnessmap_fragment>', night ? (loose ? 'float roughnessFactor=mix(.78,.10,wet_);' : 'float roughnessFactor=mix(.52,.09,wet_)+dt1.r*.12*(1.-wet_);') : `float roughnessFactor=clamp(roughness*(.80+.28*dt1.g)-wear_*.10,.05,1.);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{float fd=1.-smoothstep(8.,70.,length(vViewPosition));vec2 t_=(dt1.ba-.5)*-2.;normal=pertW(normal,t_,${snow ? '.5' : loose ? (kind === 'sand' ? '.5' : '.95') : night ? '.3' : '.62'}*(.25+.75*fd)*(1.-wet_));${night ? 'normal=pertW(normal,(vec2(vn(wP_.xz*3.1),vn(wP_.xz*3.1+9.))-.5),.035);' : ''}}`);
   };
-  M.customProgramCacheKey = () => 'road' + night + snow; return M;
+  M.customProgramCacheKey = () => 'road' + night + snow + kind + city; return M;
 }
-function groundMaterial(th, snow, Q) { // 頂点色の彩度で草地と砂利を切り替える
+function groundMaterial(th, snow, Q, vol) { // 頂点色の彩度で草地と砂利を切り替える。vol=火口の位置
   const M = new THREE.MeshLambertMaterial({ vertexColors: true }), det = (M.userData.det = groundDetail(Q.aniso, snow));
   M.onBeforeCompile = s => {
     s.uniforms.uDet = { value: det }; s.vertexShader = 'varying vec3 wP_;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nwP_=position;');
     s.fragmentShader = `varying vec3 wP_;uniform sampler2D uDet;${GLSL_PERT}${GLSL_NOISE}\nvec4 g1,g2;float gs_;\n` + s.fragmentShader.replace('#include <map_fragment>', `
       vec2 gp=wP_.xz;g1=texture2D(uDet,gp/2.6);g2=texture2D(uDet,gp.yx/9.7+.37);vec4 g3=texture2D(uDet,gp/47.);float n1=fb(gp*.035),n2=vn(gp*.21);
-      ${snow ? 'diffuseColor.rgb*=.80+.28*g1.r+.18*(g2.r-.7);gs_=.4;' : `vec3 vc=vColor.rgb;float mx=max(vc.r,max(vc.g,vc.b)),mn=min(vc.r,min(vc.g,vc.b));gs_=smoothstep(.10,.38,(mx-mn)/max(mx,.001));float dirt=smoothstep(.56,.74,n1*.72+n2*.33+(g1.r-.4)*.25)*gs_;
+      ${snow ? 'diffuseColor.rgb*=.80+.28*g1.r+.18*(g2.r-.7);gs_=.4;' : th.sand ? `float fd_=1.-smoothstep(18.,95.,length(vViewPosition));float rp=sin((gp.x*.82+gp.y*.57)*5.2+fb(gp*.22)*13.+n2*2.)*fd_;diffuseColor.rgb*=(.80+.34*n1)*(.90+.18*g3.g)*(.93+.12*g1.g*fd_)*(1.+.075*rp);gs_=.3;` : `vec3 vc=vColor.rgb;float mx=max(vc.r,max(vc.g,vc.b)),mn=min(vc.r,min(vc.g,vc.b));gs_=smoothstep(.10,.38,(mx-mn)/max(mx,.001));float dirt=smoothstep(.56,.74,n1*.72+n2*.33+(g1.r-.4)*.25)*gs_;
       float gr=.34+1.15*g1.r*(.65+.8*g2.r)+.35*(g3.r-.4);float gv=.42+1.05*g1.g*(.72+.55*g2.g);vec3 tint=mix(vec3(.86,.96,.80),vec3(1.16,1.04,.86),n1*1.5-.25);
       vec3 cg=diffuseColor.rgb*tint*gr,cd=mix(diffuseColor.rgb,vec3(.23,.185,.13),.72)*gv*1.15,cs=diffuseColor.rgb*gv;${th.litter ? 'cg=mix(cg,mix(vec3(.42,.13,.045),vec3(.50,.27,.07),vn(gp*1.7))*gr*1.1,smoothstep(.34,.62,n2*.45+fb(gp*.5)*.55)*.72);' : ''}diffuseColor.rgb=mix(cs,mix(cg,cd,dirt),gs_);`}`)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{float fd=1.-smoothstep(10.,80.,length(vViewPosition));normal=pertW(normal,(g1.ba-.5)*-2.,${snow ? '.45' : '.75'}*fd);normal=pertW(normal,(g2.ba-.5)*-2.,${snow ? '.4' : '.3'});}`);
+      .replace('#include <emissivemap_fragment>', vol && th.lava ? `#include <emissivemap_fragment>\n{vec2 q=wP_.xz-vec2(${vol.mx.toFixed(1)},${vol.mz.toFixed(1)});float r=length(q),a=atan(q.y,q.x);float w=fb(gp*.05)*2.6;float st=0.;for(int i=0;i<5;i++){float c=float(i)*1.2566+.35+sin(r*.021+float(i)*2.1)*.30+w*.10;float d=abs(mod(a-c+3.14159,6.28318)-3.14159)*r;st=max(st,smoothstep(9.,1.5,d+w*2.)*smoothstep(${vol.R.toFixed(0)}.,${(vol.R * 0.55).toFixed(0)}.,r));}float pool=smoothstep(40.,30.,r+w*3.);float cr=abs(fb(gp*.16+w*.4)-.5)*2.;float cr2=abs(fb(gp*.42+3.)-.5)*2.;float lv=max(pool,st)*(.30+1.1*smoothstep(.26,.0,cr)+.5*smoothstep(.20,.0,cr2));diffuseColor.rgb*=1.-.6*max(pool,st);totalEmissiveRadiance+=vec3(5.2,1.05,.10)*lv*lv+vec3(.55,.09,.02)*smoothstep(150.,30.,r)*.35;}` : '#include <emissivemap_fragment>')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{float fd=1.-smoothstep(10.,80.,length(vViewPosition));${th.sand ? 'float c_=cos((gp.x*.82+gp.y*.57)*5.2+fb(gp*.22)*13.+n2*2.);normal=pertW(normal,vec2(.82,.57)*c_,.16*fd);' : ''}normal=pertW(normal,(g1.ba-.5)*-2.,${snow ? '.45' : th.sand ? '.22' : '.75'}*fd);normal=pertW(normal,(g2.ba-.5)*-2.,${snow ? '.4' : '.3'});}`);
   };
-  M.customProgramCacheKey = () => 'ground' + snow + !!th.litter; return M;
+  M.customProgramCacheKey = () => 'ground' + snow + !!th.litter + !!th.sand + (vol && th.lava ? 'lava' : ''); return M;
 }
 
 // ── 葉の房。色は中間調で描き、個体色を掛けて使う

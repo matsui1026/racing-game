@@ -12,57 +12,25 @@ class GlowField { // 光の玉・濡れた路面への映り込み(ビルボー�
 }
 
 function buildWorld(T, Q) {
-  const def = T.def, th = THEMES[def.theme], rng = makeRng(def.seed * 7 + (T.reverse ? 1 : 0)), N = T.N, W = def.hw + def.runoff;
-  const group = new THREE.Group(), upd = [], glows = [], refl = [], night = !!th.night, snow = def.theme === 'yuki';
+  const def = T.def, th = themeFor(def), rng = makeRng(def.seed * 7 + (T.reverse ? 1 : 0)), N = T.N, W = def.hw + def.runoff, F = T.free;
+  const group = new THREE.Group(), upd = [], glows = [], refl = [], night = !!th.city, dark = !!th.night, wet = !!th.wet, snow = def.theme === 'yuki'; // night は高架の都市、dark は夜の光
   const glowTex = glowTexture();
   const add = (geo, mat, o = {}) => { const m = new THREE.Mesh(geo, mat); Object.assign(m, o); group.add(m); return m; };
 
-  // 近傍探索用の空間ハッシュ
-  const CELL = 40, hash = new Map();
-  for (let i = 0; i < N; i++) { const k = Math.floor(T.x[i] / CELL) + ',' + Math.floor(T.z[i] / CELL); (hash.get(k) || hash.set(k, []).get(k)).push(i); }
-  function near(x, z, rings = 4) {
-    const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL); let b = 1e9, bi = -1;
-    for (let r = 0; r <= rings; r++) {
-      if (bi >= 0 && b < (r - 1) * CELL * ((r - 1) * CELL)) break;
-      for (let a = -r; a <= r; a++) for (let c = -r; c <= r; c++) { if (Math.max(Math.abs(a), Math.abs(c)) !== r) continue; const L = hash.get((cx + a) + ',' + (cz + c)); if (L) for (const i of L) { const d = (x - T.x[i]) ** 2 + (z - T.z[i]) ** 2; if (d < b) { b = d; bi = i; } } }
-    }
-    return { d: Math.sqrt(b), i: bi };
-  }
-  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < N; i++) { x0 = Math.min(x0, T.x[i]); x1 = Math.max(x1, T.x[i]); z0 = Math.min(z0, T.z[i]); z1 = Math.max(z1, T.z[i]); }
-  const shoreAt = z => { let m = 1e9; for (let i = 0; i < N; i += 6) { const q = Math.abs(T.z[i] - z); if (q < 110) m = Math.min(m, T.x[i] + q * q * 0.004); } return Math.min(m, x0 + 120) - W - 17; };
-  const shoreLUT = def.theme === 'coast' ? Array.from({ length: 121 }, (_, i) => shoreAt(z0 - 500 + (z1 - z0 + 1000) * i / 120)) : null;
-  const shore = z => { const u = clamp((z - z0 + 500) / (z1 - z0 + 1000), 0, 0.9999) * 120, i = Math.floor(u); return lerp(shoreLUT[i], shoreLUT[i + 1], u - i); };
-
-  function height(x, z, nr) {
-    const n = nr || near(x, z);
-    let num = 0, den = 0; const st = 5;
-    for (let i = 0; i < N; i += st) { const q = (x - T.x[i]) ** 2 + (z - T.z[i]) ** 2 + 1, w = 1 / (q * q); num += w * T.y[i]; den += w; }
-    let h = num / den;
-    if (n.d < 30 && n.i >= 0) h = lerp(T.y[n.i], h, sstep(8, 30, n.d));
-    const f = fbm(x * 0.0052 + def.seed, z * 0.0052, 4) - 0.36, far = sstep(W + 10, 190, n.d);
-    h += f * th.hill * 2.1 * far + (vnoise(x * 0.05, z * 0.05) - 0.5) * 2.4 * sstep(W + 6, W + 40, n.d);
-    if (def.theme === 'maple' || snow) h += sstep(120, 480, n.d) * 60 * (0.4 + f * 2);
-    h -= 0.45 + 1.5 * (1 - sstep(W + 1, W + 13, n.d));
-    if (n.i >= 0 && T.tunnel[n.i]) h += 12.5 * (1 - sstep(30, 110, n.d)) * (n.d < 90 ? 1 : 1);
-    if (shoreLUT) { const s = shore(z) - x; if (s > -10) h = lerp(h, -9, sstep(-4, 46, s)); }
-    return h;
-  }
+  // 地形の高さ(自由ドライブでは、接地の計算と同じものを使う)
+  const G2 = F ? F.G2 : makeTerrain(T), { near, height, plane, x0, x1, z0, z1, shore } = G2, shoreLUT = shore;
 
   // ── 地形
-  const matGround = groundMaterial(th, snow, Q), matGround2 = groundMaterial(th, snow, Q); matGround2.side = THREE.DoubleSide;
-  const gc = th.ground.map(COL), rock = COL(th.rock), sand = COL('#d9c795'), tc = new THREE.Color();
+  const vol = th.lava && { mx: G2.mx, mz: G2.mz, R: 215 }, matGround = groundMaterial(th, snow, Q, vol), matGround2 = groundMaterial(th, snow, Q, vol); matGround2.side = THREE.DoubleSide;
+  const gc = th.ground.map(COL), rock = COL(th.rock), sand = COL(dark ? '#6c6658' : '#d9c795'), tc = new THREE.Color();
   if (!night) {
-    const pad = 330, step = Math.max(9, (Math.max(x1 - x0, z1 - z0) + pad * 2) / 128), nx = Math.ceil((x1 - x0 + pad * 2) / step), nz = Math.ceil((z1 - z0 + pad * 2) / step);
-    const P = [], C = [], U = [], I = [], H = [], drop = [];
+    const gr = F ? F.grid : terrainGrid(G2, 330, Math.max(8.5, (Math.max(x1 - x0, z1 - z0) + 660) / 136)), { nx, nz, step, H } = gr, P = [], C = [], U = [], I = [], drop = [];
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-      const ed = i === 0 || j === 0 || i === nx || j === nz, x = x0 - pad + i * step + (ed ? (i === 0 ? -900 : i === nx ? 900 : 0) : 0), z = z0 - pad + j * step + (ed ? (j === 0 ? -900 : j === nz ? 900 : 0) : 0), n = near(x, z, 9);
-      const h = height(x, z, n); H.push(h); P.push(x, h, z); U.push(x / 7, z / 7); drop.push(n.i >= 0 && T.tunnel[n.i] && n.d < 21 ? 1 : 0);
-    }
-    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-      const k = j * (nx + 1) + i, x = P[k * 3], z = P[k * 3 + 2], h = H[k];
+      const k = j * (nx + 1) + i, x = gr.ox + i * step + (i === 0 ? -900 : i === nx ? 900 : 0), z = gr.oz + j * step + (j === 0 ? -900 : j === nz ? 900 : 0), h = H[k], n = gr.I[k];
+      P.push(x, h, z); U.push(x / 7, z / 7); drop.push(n >= 0 && T.tunnel[n] && gr.D[k] < 21 ? 1 : 0);
       const sx = (H[j * (nx + 1) + Math.min(nx, i + 1)] - H[j * (nx + 1) + Math.max(0, i - 1)]) / (2 * step), sz = (H[Math.min(nz, j + 1) * (nx + 1) + i] - H[Math.max(0, j - 1) * (nx + 1) + i]) / (2 * step);
       const a = vnoise(x * 0.018, z * 0.018), b = vnoise(x * 0.06 + 9, z * 0.06);
-      tc.copy(gc[0]).lerp(gc[1], a).lerp(gc[2], b * 0.55); tc.lerp(rock, sstep(0.5, 0.95, Math.hypot(sx, sz)) * (snow ? 0.75 : 0.9));
+      tc.copy(gc[0]).lerp(gc[1], a).lerp(gc[2], b * 0.55); tc.lerp(rock, sstep(0.5, 0.95, Math.hypot(sx, sz)) * (snow ? 0.75 : th.sand ? 0.35 : 0.9));
       if (shoreLUT) tc.lerp(sand, sstep(4.2, 1.6, h)); C.push(tc.r, tc.g, tc.b);
     }
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; if (!(drop[a] || drop[b] || drop[c])) I.push(a, c, b); if (!(drop[d] || drop[b] || drop[c])) I.push(b, c, d); }
@@ -71,7 +39,6 @@ function buildWorld(T, Q) {
   }
 
   // 帯状メッシュ:profile(i) → [[横位置, 高さ加算, 色, u]...]
-  const plane = (i, d) => T.y[i] + T.bank[i] * clamp(d, -T.wallL[i], T.wallR[i]);
   function ribbon(i0, cnt, prof, { uvScale = 1 / 6, close = false, abs = false } = {}) {
     const P = [], C = [], U = [], I = []; let m = 0;
     for (let k = 0; k <= cnt; k++) {
@@ -90,26 +57,25 @@ function buildWorld(T, Q) {
   const light = Array.from({ length: N }, (_, i) => {
     if (T.tunnel[i]) { const p = 0.5 + 0.5 * Math.cos((i % 6) / 6 * TAU); return new THREE.Color(1.5, 0.92, 0.45).multiplyScalar(night ? 1.5 + p * 1.4 : 0.3 + p * 0.5); }
     if (night) { const q = Math.cos((i % LAMP) / LAMP * TAU) * 0.5 + 0.5; return new THREE.Color(1.5, 1.22, 0.92).multiplyScalar(0.75 + 3.9 * q * q * q); }
+    if (th.lamp) { const [r, g, b, lo, am, pr] = th.lamp, q = Math.cos((i % pr) / pr * TAU) * 0.5 + 0.5; return new THREE.Color(r, g, b).multiplyScalar(lo + am * q * q); }
     return white;
   });
 
   // ── 路面
   const vS = Math.round(T.len / 24) / T.len;
-  const matRoad = roadMaterial(th, def, Q, night, snow);
-  add(ribbon(0, N, i => [-1, -0.5, 0, 0.5, 1].map(u => [u * T.hw, 0, light[i], 0.5 + u * 0.5]), { uvScale: vS, close: true }), matRoad, { receiveShadow: true, renderOrder: night ? -5 : 0 });
+  const runs = []; { let a = 0; while (a < N && T.surf[a] === T.surf[mod(a - 1, N)]) a++; if (a >= N) runs.push([0, N, T.surf[0]]); else { let i = a; do { let c = 1; while (T.surf[(i + c) % N] === T.surf[i]) c++; runs.push([i, c, T.surf[i]]); i = (i + c) % N; } while (i !== a); } }
+  const matR = {}; for (const [i0, c, k] of runs) add(ribbon(i0, c, i => [-1, -0.5, 0, 0.5, 1].map(u => [u * T.hw, 0, light[i], 0.5 + u * 0.5]), { uvScale: vS, close: c === N }), matR[k] = matR[k] || roadMaterial(th, def, Q, wet, snow, snow ? 'snow' : ['tar', 'gravel', 'sand'][k]), { receiveShadow: true, renderOrder: wet ? -5 : 0 });
 
   // ── 路肩
-  const vg = COL(th.wall === 'circuit' ? '#75864e' : snow ? '#e9eef8' : '#8d8d86'), vg2 = gc[0].clone().lerp(gc[1], 0.5), pit = COL('#5a5c62');
+  const vg = COL(th.shoulder || (th.wall === 'circuit' ? '#75864e' : snow ? '#e9eef8' : '#8d8d86')), vg2 = gc[0].clone().lerp(gc[1], 0.5), pit = COL('#5a5c62');
   if (!night) for (const s of [-1, 1]) {
-    const lim = (i, d) => { const kk = T.k[i] * s; return kk > 0 ? Math.min(d, 0.9 / kk) : d; };
-    const outY = Array.from({ length: N }, (_, i) => { const d = lim(i, W + 11) * s, x = T.x[i] + T.nx[i] * d, z = T.z[i] + T.nz[i] * d; return Math.min(plane(i, d) - 0.2, i % 3 ? 1e9 : height(x, z)); });
-    for (let i = 0; i < N; i++) if (i % 3) outY[i] = Math.min(plane(i, W), lerp(outY[i - i % 3], outY[(i - i % 3 + 3) % N] ?? outY[0], (i % 3) / 3));
-    const near2 = th.wall === 'circuit' ? pit : vg;
+    const lim = (i, d) => G2.lim(i, s, d), outY = G2.outer[s];
+    const near2 = th.wall === 'circuit' || th.wall === 'oval' ? pit : vg;
     const g = ribbon(0, N, i => {
       const w = s > 0 ? T.wallR[i] : T.wallL[i], L = light[i], tn = T.tunnel[i], c = (q) => q.clone().multiply(L), p = [[T.hw * s, -0.015, c(near2), 0], [lerp(T.hw, w, 0.35) * s, -0.02, c(near2), 0.3], [lerp(T.hw, w, 0.4) * s, -0.02, c(vg), 0.35], [w * s, -0.03, c(vg), 1], [lim(i, w + 1.6) * s, tn ? 0 : -0.1, tn ? c(vg) : vg2, 1.6], [lim(i, W + 11) * s, tn ? plane(i, W) - 0.2 : outY[i] - 0.5, vg2, 3, 1]];
       return s > 0 ? p : p.reverse();
     }, { close: true });
-    add(g, matGround, { receiveShadow: true });
+    add(g, matGround, { receiveShadow: true, renderOrder: wet ? -5 : 0 });
   }
 
   // ── 縁石
@@ -131,7 +97,8 @@ function buildWorld(T, Q) {
   const at = (i, d, y = 0, ry = 0, s = 1) => mat4(T.x[i] + T.nx[i] * d, plane(i, d) + y, T.z[i] + T.nz[i] * d, T.psi[i] + ry, s);
   const wOf = (i, s) => (s > 0 ? T.wallR[i] : T.wallL[i]);
   const open = []; { let a = -1; for (let k = 0; k <= N; k++) { const i = k % N; if (!T.tunnel[i] && k < N) { if (a < 0) a = k; } else if (a >= 0) { open.push([a, k - a]); a = -1; } } }
-  for (const s of [-1, 1]) for (const [i0, cnt] of open) {
+  const berm = (i, s) => (th.wall === 'berm' ? 0.35 + 0.95 * vnoise(i * 0.11, s * 5 + 9) : 0.38 + 0.5 * vnoise(i * 0.17, s * 5 + 9)) + 0.18 * vnoise(i * 0.6, s * 3), wallTop = (i, s, d) => (F ? 0 : th.wall === 'bank' || th.wall === 'berm' ? berm(i, s) * sstep(0, 0.8, d) * sstep(4, 2, d) : th.wall === 'stone' ? 0.62 * sstep(2.6, 0.5, d) : 0);
+  if (!F) for (const s of [-1, 1]) for (const [i0, cnt] of open) {
     const rev = p => (s > 0 ? p : p.reverse());
     if (th.wall === 'guard') {
       const a = COL('#e9eae6'), b = COL('#d3d5d1'), matRail = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.42, metalness: 0.25, envMapIntensity: 0.9 });
@@ -153,6 +120,17 @@ function buildWorld(T, Q) {
       const ar = new THREE.Shape(); [[-0.24, 0.3], [0.24, 0.3], [0.24, -0.1], [0, -0.42], [-0.24, -0.1]].forEach((p, i) => ar[i ? 'lineTo' : 'moveTo'](...p)); pole.add(new THREE.ShapeGeometry(ar), mat4(0, 3.35, 1.1, Math.PI / 2), '#d8232a');
       const L = []; for (let k = 6; k < cnt; k += 13) { const i = mod(i0 + k, N); L.push(at(i, (wOf(i, s) + 0.6) * s, 0, s > 0 ? Math.PI / 2 : -Math.PI / 2)); }
       chunked(pole.build(), matVC2, L, { castShadow: true });
+    } else if (th.wall === 'bank' || th.wall === 'berm') { // 土手・砂の盛り上がり
+      const a = gc[0].clone().lerp(gc[1], 0.5), b = COL(th.shoulder);
+      add(ribbon(i0, cnt, i => { const w = wOf(i, s), h = berm(i, s), L = light[i], c = q => q.clone().multiply(L); return rev([[(w - 0.12) * s, -0.06, c(b), 0], [(w + 0.28) * s, h * 0.7, c(b), 0.3], [(w + 0.95) * s, h, c(a), 0.6], [(w + 2.1) * s, h * 0.85, a, 1.1], [G2.lim(i, s, w + 4.2) * s, -0.7, a, 2]]); }), matGround2, { receiveShadow: true });
+    } else if (th.wall === 'stone') { // 石積み
+      const a = COL('#8e897e'), b = COL('#6f6b62'), t = COL('#a39e92'), gr = gc[0].clone().lerp(gc[1], 0.5);
+      add(ribbon(i0, cnt, i => { const w = wOf(i, s), L = light[i], c = (q, k = 1) => q.clone().multiply(L).multiplyScalar(k * (0.86 + 0.28 * vnoise(i * 0.9, s * 4))); return rev([[(w - 0.02) * s, -0.05, c(b, 0.8), 0], [(w + 0.03) * s, 0.3, c(a), 0.1], [(w + 0.08) * s, 0.74, c(a), 0.3], [(w + 0.12) * s, 0.8, c(t), 0.35], [(w + 0.44) * s, 0.8, c(t), 0.45], [(w + 0.46) * s, 0.58, gr, 0.5], [(w + 2.6) * s, -0.45, gr, 1.4]]); }), matGround2, { receiveShadow: true, castShadow: !!Q.shadow });
+    } else if (th.wall === 'oval') { // 白いコンクリート壁と金網
+      let cv = 0; for (let i = 0; i < N; i += 7) cv += T.k[i]; const out = cv > 0 ? -1 : 1, pal = ['#f4f4f1', '#f4f4f1', '#f4f4f1', '#0b50b0', '#f4f4f1', '#f4f4f1', '#f4f4f1', '#d7261b', '#f4f4f1', '#f4f4f1', '#f4f4f1', '#ffc400'].map(COL), wh = COL('#dfdfda');
+      add(ribbon(i0, cnt, i => { const w = wOf(i, s) + 0.08, c = pal[Math.floor(i / 6) % 12]; return rev([[w * s, -0.05, wh, 0], [w * s, 0.3, wh, 0], [w * s, 0.31, c, 0], [w * s, 0.92, c, 0], [w * s, 0.93, wh, 0], [w * s, 1.12, wh, 0], [(w + 0.34) * s, 1.12, wh, 0], [(w + 0.34) * s, -0.8, wh, 0]]); }), matVC2, { receiveShadow: true, castShadow: !!Q.shadow });
+      if (s === out) { const c = makeCanvas(64, 64), g = c.getContext('2d'); g.strokeStyle = '#fff'; g.lineWidth = 3.4; for (const o of [-64, 0, 64]) { g.beginPath(); g.moveTo(o, 0); g.lineTo(o + 64, 64); g.moveTo(o + 64, 0); g.lineTo(o, 64); g.stroke(); } const t = canvasTex(c, { aniso: Q.aniso }), m = new THREE.MeshBasicMaterial({ map: t, color: '#8f96a4', transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, vertexColors: true });
+        add(ribbon(i0, cnt, i => { const w = wOf(i, s) + 0.24; return rev([[w * s, 1.1, white, 0], [w * s, 3.9, white, 7], [(w - 0.9) * s, 4.8, white, 9.6]]); }, { uvScale: 2.5 }), m, { renderOrder: 3 }); const L = []; for (let k = 0; k < cnt; k += 3) { const i = mod(i0 + k, N); L.push(at(i, (wOf(i, s) + 0.32) * s, 0, s > 0 ? 0 : Math.PI)); } chunked(new Geo().cyl(0.06, 0.07, 3.6, 0, 2.3, 0, '#b9bec8', 7).box(0.98, 0.07, 0.07, 0.42, 4.42, 0, '#b9bec8', 0, 0, -0.75).build(), matVC, L); }
     } else {
       const a = COL('#7d808b'), b = COL('#4b4e59'), pn = COL('#2c3446');
       add(ribbon(i0, cnt, i => { const w = wOf(i, s), L = light[i], c = q => q.clone().multiply(L); return rev([[(w - 0.18) * s, 0, c(b), 0], [(w + 0.02) * s, 0.35, c(a), 0], [(w + 0.12) * s, 1.0, c(a), 0], [(w + 0.4) * s, 1.0, c(a), 0], [(w + 0.4) * s, -1.7, b, 0], [T.hw * 0.4 * s, -2.5, pn, 0]]); }), matVC2, { receiveShadow: true });
@@ -163,7 +141,7 @@ function buildWorld(T, Q) {
   }
 
   // ── トンネル
-  const names = { coast: '潮見トンネル', maple: '楓隧道', yuki: '白峰シェルター', wangan: '湾岸トンネル' };
+  const names = { coast: '潮見トンネル', maple: '楓隧道', yuki: '白峰シェルター', wangan: '湾岸トンネル', kazan: '火ノ岳トンネル' };
   for (const [i0, cnt] of T.tunnelRanges) {
     const inW = W + 0.25, hC = 6.1, seg = 14, base = COL(night ? '#a7a49c' : '#b9b4a8'), strip = COL('#e9e4d6');
     add(ribbon(i0, cnt, i => { const L = light[i], o = []; for (let k = 0; k <= seg; k++) { const a = Math.PI * k / seg, x = Math.cos(a) * (inW + 0.05), y = Math.pow(Math.sin(a), 0.75) * hC; const c = (y < 2.4 && y > 0.3 ? strip : base).clone().multiply(L).multiplyScalar(0.95 + 0.3 * Math.sin(a)); o.push([x, y - 0.02, c, k / seg]); } return o; }), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { castShadow: false });
@@ -177,7 +155,7 @@ function buildWorld(T, Q) {
     [[i0, 0], [mod(i0 + cnt, N), Math.PI]].forEach(([i, ry]) => {
       const g = new Geo(); g.add(pg, null, night ? '#565a68' : snow ? '#c6cbd8' : '#b0a996'); g.add(rg, mat4(0, 0, -0.5), night ? '#8a8d99' : '#d8d3c4');
       const m = add(g.build(), matVC, { receiveShadow: true, castShadow: !night }); m.applyMatrix4(mat4(T.x[i], T.y[i], T.z[i], T.psi[i] + ry + (ry ? 0 : 0))); // 入口は手前向き
-      const nm = signBoard(names[def.theme] || 'トンネル', 5.2, 1.15, { bg: '#26463c', fg: '#fff', emis: night ? 0.9 : 0.25 }); nm.position.set(0, hC + 1.7, -0.12); nm.rotation.y = Math.PI; m.add(nm);
+      const nm = signBoard(names[def.theme] || 'トンネル', 5.2, 1.15, { bg: '#26463c', fg: '#fff', emis: dark ? 0.9 : 0.25 }); nm.position.set(0, hC + 1.7, -0.12); nm.rotation.y = Math.PI; m.add(nm);
     });
     const L = []; for (let k = 1; k < cnt; k += 3) { const i = mod(i0 + k, N); for (const s of [-1, 1]) { L.push(at(i, s * inW * 0.66, hC * 0.78)); if (k % 6 === 1) glows.push({ p: [T.x[i] + T.nx[i] * s * inW * 0.62, T.y[i] + hC * 0.74, T.z[i] + T.nz[i] * s * inW * 0.62], c: COL('#ffa040'), s: 3.2, i: 0.5 }); if (night) refl.push({ p: [T.x[i] + T.nx[i] * s * inW * 0.62, T.y[i] - hC * 0.74, T.z[i] + T.nz[i] * s * inW * 0.62], c: COL('#ff9a3c'), s: 0.9, sy: 5, i: 0.5 }); } }
     inst(new THREE.BoxGeometry(0.35, 0.12, 1.5), new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 2.4, 1.0) }), L);
@@ -190,13 +168,13 @@ function buildWorld(T, Q) {
     for (const y of [6.5, 7.4]) for (const z of [-0.35, 0.35]) g.cyl(0.08, 0.08, hw * 2, 0, y, z, '#9aa1a8', 6, 0, Math.PI / 2);
     for (let k = 0; k < 14; k++) g.cyl(0.045, 0.045, 1.25, -hw + (k + 0.5) * hw / 7, 6.95, 0.35, '#9aa1a8', 5, 0, k % 2 ? 0.75 : -0.75);
     const m = add(g.build(), matVC, { castShadow: true }); m.applyMatrix4(mat4(T.x[0], T.y[0], T.z[0], T.psi[0]));
-    const b1 = signBoard(def.name, Math.min(hw * 1.15, 8.6), 2.0, { bg: '#0b50b0', fg: '#fff', border: true, shield: def.no, emis: night ? 0.95 : 0.15 }); b1.position.set(0, 6.4, -0.55); b1.rotation.y = Math.PI; m.add(b1); const b2 = b1.clone(); b2.position.z = 0.55; b2.rotation.y = 0; m.add(b2);
+    const b1 = signBoard(def.name, Math.min(hw * 1.15, 8.6), 2.0, { bg: '#0b50b0', fg: '#fff', border: true, shield: def.no, emis: dark ? 0.95 : 0.15 }); b1.position.set(0, 6.4, -0.55); b1.rotation.y = Math.PI; m.add(b1); const b2 = b1.clone(); b2.position.z = 0.55; b2.rotation.y = 0; m.add(b2);
     const chk = makeCanvas(256, 32), cg = chk.getContext('2d'); for (let x = 0; x < 16; x++) for (let y = 0; y < 2; y++) { cg.fillStyle = (x + y) % 2 ? '#17181a' : '#eeeeea'; cg.fillRect(x * 16, y * 16, 16, 16); }
     const line = new THREE.Mesh(new THREE.PlaneGeometry(T.hw * 2 - 0.6, 1.3), new THREE.MeshLambertMaterial({ map: canvasTex(chk), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); line.rotation.x = -Math.PI / 2; line.position.y = 0.03; const lw = new THREE.Group(); lw.add(line); lw.applyMatrix4(mat4(T.x[0], T.y[0], T.z[0], T.psi[0], 1, 1, 1, 0, Math.atan(T.bank[0]))); lw.traverse(o => (o.receiveShadow = true)); group.add(lw);
     // スタート枠
-    const boxG = new Geo(); for (const [w, h, x, z] of [[2.3, 0.14, 0, 2.3], [0.14, 1.4, -1.1, 1.65], [0.14, 1.4, 1.1, 1.65]]) boxG.add(new THREE.PlaneGeometry(w, h), mat4(x, 0, z, 0, 1, 1, 1, -Math.PI / 2), '#f2f2ee');
+    if (T.surf[0] === 0) { const boxG = new Geo(); for (const [w, h, x, z] of [[2.3, 0.14, 0, 2.3], [0.14, 1.4, -1.1, 1.65], [0.14, 1.4, 1.1, 1.65]]) boxG.add(new THREE.PlaneGeometry(w, h), mat4(x, 0, z, 0, 1, 1, 1, -Math.PI / 2), '#f2f2ee');
     const L = []; for (let n = 0; n < 8; n++) { const q = mod(N - Math.round((7 + n * 7.5) / T.ds), N); L.push(at(q, (n % 2 ? 1 : -1) * Math.min(2.3, T.hw * 0.42), 0.022)); }
-    inst(boxG.build(), new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), L);
+    inst(boxG.build(), new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), L); }
   }
 
   // ── コーナー標識
@@ -207,21 +185,23 @@ function buildWorld(T, Q) {
     const w = mod(c.i0 - 34, N); if (!T.tunnel[w]) diaL[c.dir > 0 ? 'R' : 'L'].push({ i: w, sev: c.sev });
   }
   const eM = (map, e, o = {}) => new THREE.MeshLambertMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: e, ...o });
-  for (const f of [1, -1]) { const L = chevL.filter(q => q.f === f).map(q => q.m); if (L.length) { const g = new THREE.PlaneGeometry(1.5, 0.95); if (f < 0) { const u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setX(i, 1 - u.getX(i)); } inst(g, eM(chev, night ? 0.9 : 0.3, { side: THREE.DoubleSide }), L, { castShadow: true }); } }
+  for (const f of [1, -1]) { const L = chevL.filter(q => q.f === f).map(q => q.m); if (L.length) { const g = new THREE.PlaneGeometry(1.5, 0.95); if (f < 0) { const u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setX(i, 1 - u.getX(i)); } inst(g, eM(chev, dark ? 0.9 : 0.3, { side: THREE.DoubleSide }), L, { castShadow: true }); } }
   for (const k of ['R', 'L']) for (const sev of [1, 2, 3]) {
     const L = diaL[k].filter(q => q.sev === sev); if (!L.length) continue;
     const t = canvasTex(cornerSignCanvas(k === 'R' ? 1 : -1, sev, 256), { repeat: false });
-    inst(new THREE.PlaneGeometry(1.5, 1.5), eM(t, night ? 0.9 : 0.25, { transparent: true, alphaTest: 0.5 }), L.map(q => at(q.i, -(wOf(q.i, -1) + 1.5), 2.6, Math.PI)));
+    inst(new THREE.PlaneGeometry(1.5, 1.5), eM(t, dark ? 0.9 : 0.25, { transparent: true, alphaTest: 0.5 }), L.map(q => at(q.i, -(wOf(q.i, -1) + 1.5), 2.6, Math.PI)));
     inst(new Geo().cyl(0.05, 0.05, 2.9, 0, 1.2, 0.06, '#c9ccd0', 6).build(), matVC, L.map(q => at(q.i, -(wOf(q.i, -1) + 1.5), 0)));
   }
 
   // ── 植生
   const pts = (n, dmin, dmax, f, bias = 1.5) => { let t = 0; for (let k = 0; k < n && t < n * 6; t++) { const i = Math.floor(rng() * N), s = rng() < 0.5 ? -1 : 1, d = (W + dmin + Math.pow(rng(), bias) * (dmax - dmin)) * s, x = T.x[i] + T.nx[i] * d + rng() * 6, z = T.z[i] + T.nz[i] * d + rng() * 6, q = near(x, z, 9); if (q.d < W + dmin * 0.8 || (T.tunnel[q.i] && q.d < 27)) continue; const y = height(x, z, q); if (shoreLUT && y < 3) continue; f(x, y, z, q); k++; } };
   const windT = { value: 0 }, forests = []; upd.push((dt, t, p) => { windT.value = t; for (const f of forests) f.update(p); });
-  const plant = (kind, list) => { if (!list.length) return; const f = new Forest(kind, list, th, Q, windT); forests.push(f); group.add(f.group); };
+  const plant = (kind, list) => { if (F) list = list.filter((q, i) => { const e = (q.m || q).elements, x = e[12], z = e[14]; if (!F.clear(x, z, kind === 'bush' ? 0.5 : 1.4) || inPad(x, z)) return false; if (kind === 'bush') return true; if (hash2(i, 77) < 0.34) return false; F.solid(x, z, 0.2 + 0.13 * Math.hypot(e[0], e[1], e[2]), e[13], 5); return true; }); else if (pads.length) list = list.filter(q => { const e = (q.m || q).elements; return !inPad(e[12], e[14]); }); if (!list.length) return; const f = new Forest(kind, list, th, Q, windT); forests.push(f); group.add(f.group); };
   const bushes = (n, dmax, pal) => { const L = []; pts(n * D, 1.2, dmax, (x, y, z) => { const k = 0.6 + rng() * 1.1; L.push({ m: mat4(x, y - 0.12, z, rng() * TAU, k * (1 + rng() * 0.6), k * (0.7 + rng() * 0.6), k * (1 + rng() * 0.6)), c: vary(pal[rng() * pal.length | 0]) }); }); plant('bush', L); };
   const D = Q.trees, vary = (hex, v = 0.12) => COL(hex).offsetHSL((rng() - 0.5) * 0.02, 0, (rng() - 0.5) * v);
   const roadside = (gap, off, f) => { for (const s of [-1, 1]) for (let i = 0; i < N; i += gap) { if (T.tunnel[i]) continue; const d = (W + off) * s + (rng() - 0.5) * 0.8, x = T.x[i] + T.nx[i] * d, z = T.z[i] + T.nz[i] * d, q = near(x, z); if (q.d < W + off - 1.6 || T.tunnel[q.i]) continue; f(i, x, Math.min(height(x, z, q) + 0.6, plane(i, d)) - 0.5, z, s); } };
+  const pads = [], inPad = (x, z) => pads.some(p => (p[0] - x) ** 2 + (p[1] - z) ** 2 < p[2]); // 建物や田の場所には木を植えない
+  const ctx = { T, def, th, Q, N, W, F, G2, rng, group, add, inst, chunked, at, wOf, near, height, plane, matVC, matVC2, matGround, matGround2, glows, refl, upd, night, dark, snow, shore, x0, x1, z0, z1, eM, ribbon, pads, inPad, plant, bushes: null, pts, vary, D, wallTop, light, ppl: [] }; sceneGround(ctx);
   if (def.theme === 'coast') {
     const palm = [], green = []; roadside(11, 3.6, (i, x, y, z, s) => { if (i % 220 < 150) palm.push({ m: mat4(x, y, z, rng() * TAU, 0.85 + rng() * 0.35), c: vary('#93a866', 0.1) }); });
     pts(1700 * D, 8, 240, (x, y, z) => green.push({ m: mat4(x, y - 0.3, z, rng() * TAU, 1 + rng() * 1.3, 0.9 + rng() * 1.1), c: vary(['#76904e', '#8fa05a', '#66804c'][rng() * 3 | 0]) })); plant('palm', palm); plant('leaf', green); bushes(900, 60, ['#76884c', '#8b9958', '#677a48', '#9c9f62']);
@@ -235,19 +215,27 @@ function buildWorld(T, Q) {
   } else if (snow) {
     const c = []; roadside(9, 6.2, (i, x, y, z) => { if (rng() < 0.6) c.push({ m: mat4(x, y, z, rng() * TAU, 1.2 + rng() * 0.6, 1.3 + rng() * 0.7), c: vary('#ffffff', 0.05) }); });
     pts(2300 * D, 9, 260, (x, y, z) => c.push({ m: mat4(x, y - 0.4, z, rng() * TAU, 1.2 + rng() * 0.9, 1.3 + rng() * 1.2), c: vary('#ffffff', 0.05) })); plant('snowfir', c);
-  }
-  if (Q.grass && !night && !snow) {
-    const pal = def.theme === 'maple' ? ['#a8823a', '#b98f3e', '#8c7c38', '#9c6a30'] : ['#78884a', '#8d9854', '#a6a468', '#6b7c46'];
-    const ring = new GrassRing(T, Q, pal, (i, s, h) => { if (T.tunnel[i]) return null; const w = wOf(i, s), inn = th.wall === 'guard' && h(7) < 0.3, d = (inn ? w - 0.05 - h(1) * 0.35 : w + 0.45 + Math.pow(h(1), 1.4) * 7) * s; if (T.k[i] * s > 0 && Math.abs(d) > 0.85 / Math.abs(T.k[i])) return null; const e = (h(2) - 0.5) * T.ds, x = T.x[i] + T.nx[i] * d + T.tx[i] * e, z = T.z[i] + T.nz[i] * d + T.tz[i] * e; if (!inn && near(x, z, 1).d < w) return null; const k = inn ? 0.45 + h(3) * 0.35 : 0.75 + h(3) * 0.95; return mat4(x, plane(i, d) - 0.09 - Math.max(0, Math.abs(d) - W - 1.6) * 0.16, z, h(4) * TAU, k, k * (0.75 + h(8) * 0.6), k); }, windT);
+  } else if (def.theme === 'mori') {
+    const c = [], g2 = []; roadside(7, 4.8, (i, x, y, z) => { if (rng() < 0.72) c.push({ m: mat4(x, y, z, rng() * TAU, 1.25 + rng() * 0.6, 1.7 + rng() * 0.9), c: vary(['#8a9c5a', '#7c9052', '#96a464'][rng() * 3 | 0]) }); });
+    pts(2900 * D, 7, 220, (x, y, z) => (rng() < 0.8 ? c.push({ m: mat4(x, y - 0.4, z, rng() * TAU, 1.3 + rng() * 0.9, 1.7 + rng() * 1.3), c: vary(['#8a9c5a', '#7c9052'][rng() * 2 | 0]) }) : g2.push({ m: mat4(x, y - 0.3, z, rng() * TAU, 1.1 + rng() * 1.1), c: vary(['#7f9450', '#93a45c', '#a8a452'][rng() * 3 | 0]) })), 1.05); plant('conifer', c); plant('leaf', g2); bushes(1700, 70, ['#6f8244', '#83904e', '#5f7440', '#8d8a4c']);
+  } else if (def.theme === 'tanada') {
+    const g2 = [], c = []; pts(1500 * D, 12, 260, (x, y, z, q) => { if (q.d < 90 && rng() < 0.8) return; (rng() < 0.7 ? g2 : c).push({ m: mat4(x, y - 0.3, z, rng() * TAU, 1.1 + rng() * 1.2), c: vary(['#7f9a4c', '#8fa858', '#6f8c46'][rng() * 3 | 0]) }); }); plant('leaf', g2); plant('conifer', c); bushes(900, 60, ['#7a9448', '#90a656', '#68843e']);
+  } else if (def.theme === 'sakyu') bushes(150, 120, ['#a89c62', '#8f8a52', '#b8a870']);
+  else if (def.theme === 'kazan') { const c = []; pts(260 * D, 26, 260, (x, y, z) => { if (Math.hypot(x - G2.mx, z - G2.mz) > 330) c.push({ m: mat4(x, y - 0.4, z, rng() * TAU, 1 + rng() * 0.6, 1.1 + rng() * 0.8), c: vary('#5c6644') }); }); plant('conifer', c); bushes(420, 90, ['#6a6440', '#5a5a3c', '#7a6442']); }
+  else if (def.theme === 'oval') { const g2 = []; pts(800 * D, 46, 260, (x, y, z) => g2.push({ m: mat4(x, y - 0.3, z, rng() * TAU, 1.1 + rng() * 1.2), c: vary(['#7f9450', '#8f9e58'][rng() * 2 | 0]) }), 1.1); plant('leaf', g2); }
+  else if (def.theme === 'minato') { const g2 = [], c = []; pts(1300 * D, 26, 260, (x, y, z) => (rng() < 0.6 ? g2 : c).push({ m: mat4(x, y - 0.3, z, rng() * TAU, 1.1 + rng() * 1.2), c: vary('#7f9450') }), 1.1); plant('leaf', g2); plant('conifer', c); bushes(260, 40, ['#6f8244', '#83904e']); }
+  if (Q.grass && !night && !snow && !th.sand && !th.lava) {
+    const pal = def.theme === 'maple' ? ['#a8823a', '#b98f3e', '#8c7c38', '#9c6a30'] : def.theme === 'tanada' ? ['#7a9a42', '#8fac50', '#a4b45c', '#6b8a3c'] : ['#78884a', '#8d9854', '#a6a468', '#6b7c46'];
+    const ring = new GrassRing(T, Q, pal, (i, s, h) => { if (T.tunnel[i]) return null; const w = wOf(i, s), inn = th.wall === 'guard' && !F && h(7) < 0.3, d = (inn ? w - 0.05 - h(1) * 0.35 : w + 0.45 + Math.pow(h(1), 1.4) * 7) * s; if (T.k[i] * s > 0 && Math.abs(d) > 0.85 / Math.abs(T.k[i])) return null; const e = (h(2) - 0.5) * T.ds, x = T.x[i] + T.nx[i] * d + T.tx[i] * e, z = T.z[i] + T.nz[i] * d + T.tz[i] * e; if (!inn && near(x, z, 1).d < w) return null; const k = inn ? 0.45 + h(3) * 0.35 : 0.75 + h(3) * 0.95; return mat4(x, (F ? F.base(x, z, i) - 0.04 : plane(i, d) - 0.09 - Math.max(0, Math.abs(d) - W - 1.6) * 0.16 + wallTop(i, s, Math.abs(d) - w)), z, h(4) * TAU, k, k * (0.75 + h(8) * 0.6), k); }, windT);
     group.add(ring.mesh); upd.push((dt, t, p, i, dir) => { if (i == null) i = near(p.x, p.z).i; if (i >= 0) ring.update(i, dir ?? 1); });
   }
 
-  worldExtras({ T, def, th, Q, N, W, rng, group, add, inst, chunked, at, wOf, near, height, plane, matVC, matVC2, glows, refl, upd, night, snow, shore: shoreLUT && shore, x0, x1, z0, z1, eM, ribbon });
+  worldExtras(ctx);
 
   if (glows.length) group.add(new GlowField(glows, glowTex).mesh);
   if (refl.length) group.add(new GlowField(refl, glowTex, { reflect: true }).mesh);
   group.traverse(o => { if (o.isMesh) { o.matrixAutoUpdate = false; o.updateMatrix(); } });
-  return { group, th, update: (dt, t, cam, i, dir) => { for (const f of upd) f(dt, t, cam, i, dir); }, dispose: () => { for (const f of forests) f.dispose(); disposeTree(group); glowTex.dispose(); } };
+  return { group, th, update: (dt, t, cam, i, dir) => { for (const f of upd) f(dt, t, cam, i, dir); }, dispose: () => { ctx.keep?.dispose(); for (const f of forests) f.dispose(); disposeTree(group); glowTex.dispose(); } };
 }
 
 // ───────── 看板・標識のテクスチャ ─────────

@@ -1,5 +1,9 @@
 // ───────── コース定義とコース幾何 ─────────
 // pts: [x, z, 標高]。閉じた3次Bスプラインの制御点。
+const ring = a => a.map(([d, r, y]) => [Math.cos(d * Math.PI / 180) * r, Math.sin(d * Math.PI / 180) * r, y]); // 火口を一周する道
+const streets = (a, r) => { // 町割りの角を曲がる道
+  const o = []; a.forEach((p, i) => { const q = a[(i + a.length - 1) % a.length], n = a[(i + 1) % a.length], u = (A, B) => { const l = Math.hypot(B[0] - A[0], B[1] - A[1]); return [(B[0] - A[0]) / l, (B[1] - A[1]) / l, l]; }, s = u(q, p), t = u(p, n); o.push([p[0] - s[0] * r, p[1] - s[1] * r, p[2]], [p[0] + t[0] * r, p[1] + t[1] * r, p[2]]); const k = Math.floor((t[2] - r * 2) / 90); for (let j = 1; j <= k; j++) { const f = j / (k + 1), d = r + (t[2] - r * 2) * f; o.push([p[0] + t[0] * d, p[1] + t[1] * d, lerp(p[2], n[2], f)]); } }); return o;
+};
 const TRACKS = [
   {
     id: 'coast', scale: 0.95, no: 134, name: '潮見海岸', yomi: 'しおみかいがん', place: '晴れ、昼',
@@ -43,8 +47,64 @@ const TRACKS = [
       [450, 150, 13], [390, 290, 12], [480, 440, 12], [370, 580, 12], [110, 530, 12], [-60, 590, 12], [-300, 600, 13], [-480, 520, 14]],
     start: 0.02, tunnels: [[0.33, 0.40]],
   },
+  {
+    id: 'mori', scale: 0.8, no: 411, name: '霧ヶ森グラベル', yomi: 'きりがもり', place: '朝霧、砂利道',
+    blurb: '杉林を縫う砂利のラリー道。滑らせて曲がり、丘で飛ぶ。',
+    laps: 2, hw: 5.2, runoff: 2.4, grip: 0.8, surf: 1, seed: 101, theme: 'mori', difficulty: 3, tight: 0.75,
+    pts: [[-420, 380, 22], [-310, 345, 23], [-210, 395, 24], [-110, 350, 26], [-10, 395, 28], [90, 350, 30], [200, 390, 31], [320, 360, 33], [385, 270, 35], [320, 190, 37], [210, 205, 38], [120, 265, 38], [30, 230, 40], [55, 140, 42],
+      [170, 105, 44], [290, 85, 46], [400, 20, 48], [420, -100, 50], [330, -175, 50], [220, -125, 48], [125, -60, 46], [40, -110, 45], [85, -215, 44], [205, -275, 43], [240, -380, 42], [130, -445, 40], [10, -390, 38], [-50, -280, 37],
+      [-55, -160, 36], [-130, -70, 35], [-225, -110, 34], [-215, -230, 34], [-270, -345, 33], [-390, -360, 31], [-460, -260, 30], [-400, -150, 29], [-335, -40, 28], [-225, 40, 27], [-255, 140, 26], [-385, 150, 24], [-480, 230, 23], [-495, 330, 22]],
+    bumps: [[0.440, 2.0, 12], [0.618, 2.2, 12], [0.733, 1.9, 12], [0.838, 2.3, 12]], start: 0.323, tunnels: [], mix: [[0.885, 0.99, 0, 0.98]], wet: [0.23, 0.40, 0.52, 0.68, 0.79],
+  },
+  {
+    id: 'tanada', scale: 0.78, no: 249, name: '千枚田の里', yomi: 'せんまいだ', place: '夏空、田舎道',
+    blurb: '水鏡の棚田を抜ける細い里道。壁は近く、景色は広い。',
+    laps: 2, hw: 4.5, runoff: 1.5, grip: 0.99, seed: 113, theme: 'tanada', difficulty: 3,
+    pts: [[-400, -300, 14], [-240, -360, 15], [-80, -310, 17], [60, -370, 19], [220, -380, 21], [330, -300, 24], [300, -180, 27], [170, -150, 30], [150, -40, 33], [270, 20, 36], [390, 90, 38], [370, 220, 40],
+      [230, 250, 42], [110, 180, 43], [0, 230, 43], [20, 350, 42], [-90, 430, 39], [-230, 390, 35], [-210, 270, 32], [-120, 170, 30], [-190, 60, 27], [-320, 100, 24], [-430, 30, 20], [-390, -80, 18], [-270, -140, 16], [-330, -210, 15]],
+    bumps: [[0.369, 1.3, 10], [0.642, 1.4, 10]], start: 0.145, tunnels: [],
+  },
+  {
+    id: 'sakyu', scale: 1.06, no: 9, name: '鳴神砂丘', yomi: 'なるかみさきゅう', place: '灼熱、砂の海',
+    blurb: '道幅いっぱいに滑る大砂丘。稜線を越えるたび、車が浮く。',
+    laps: 2, hw: 8, runoff: 6, grip: 0.74, surf: 2, seed: 127, theme: 'sakyu', difficulty: 3,
+    pts: [[-360, 250, 16], [-180, 330, 20], [20, 290, 26], [170, 200, 22], [340, 240, 17], [440, 130, 20], [380, -30, 27], [220, -60, 31], [150, -180, 27], [270, -300, 21], [180, -420, 18], [-10, -390, 22], [-110, -260, 28],
+      [-60, -110, 30], [-150, 0, 25], [-300, -60, 19], [-440, -140, 17], [-520, -10, 18], [-480, 150, 15]],
+    bumps: [[0.139, 2.6, 15], [0.299, 2.4, 15], [0.590, 2.8, 15], [0.808, 2.6, 15]], start: 0.02, tunnels: [],
+  },
+  {
+    id: 'kazan', scale: 0.84, no: 57, name: '火ノ岳スカイライン', yomi: 'ひのたけ', place: '宵闇、溶岩の光',
+    blurb: '噴煙を上げる火口の縁を走る。灰の積もった区間は別の道。',
+    laps: 2, hw: 6.2, runoff: 2.2, grip: 0.97, seed: 139, theme: 'kazan', difficulty: 4, tight: 0.7,
+    pts: ring([[92, 335, 44], [75, 385, 47], [60, 330, 51], [46, 400, 55], [32, 420, 59], [22, 330, 64], [8, 310, 68], [-6, 400, 72], [-20, 430, 76], [-34, 380, 80], [-44, 285, 84], [-60, 290, 86], [-72, 390, 86], [-88, 410, 84], [-102, 350, 81],
+      [-114, 270, 78], [-130, 290, 74], [-142, 390, 70], [-156, 430, 65], [-170, 370, 60], [-182, 300, 56], [-198, 320, 52], [-212, 410, 48], [-228, 420, 45], [-242, 350, 43], [-256, 330, 42]]),
+    bumps: [[0.328, 1.7, 12], [0.560, 1.9, 12], [0.748, 1.6, 12]], start: 0.955, tunnels: [[0.10, 0.145]], mix: [[0.36, 0.53, 1, 0.8]],
+  },
+  {
+    id: 'oval', scale: 1.0, no: 500, name: '雷鳥スピードウェイ', yomi: 'らいちょう', place: '薄暮、照明塔',
+    blurb: '急斜面のバンクを全開で駆ける楕円コース。風よけと度胸の勝負。',
+    laps: 4, hw: 9, runoff: 1.4, grip: 1.03, seed: 149, theme: 'oval', difficulty: 2, bankMax: 0.32, bankK: 30,
+    pts: [[-420, 175, 12], [-230, 182, 12], [0, 200, 12], [230, 182, 12], [420, 172, 12], [560, 90, 12], [600, -60, 12], [510, -190, 12], [350, -232, 12], [120, -228, 12], [-120, -228, 12], [-350, -232, 12], [-510, -190, 12], [-600, -60, 12], [-560, 92, 12]],
+    start: 0.135, tunnels: [],
+  },
+  {
+    id: 'minato', scale: 0.78, no: 202, name: '灯火の港町', yomi: 'ともしび', place: '夏祭り、花火の夜',
+    blurb: '提灯の並ぶ旧街道を走る夜祭りの一夜。直角コーナーの連続。',
+    laps: 2, hw: 5.6, runoff: 1.3, grip: 0.98, seed: 151, theme: 'minato', difficulty: 4, tight: 0.9,
+    pts: streets([[-420, 280, 7], [90, 280, 9], [90, 110, 12], [310, 110, 15], [310, -50, 17], [470, -50, 17], [470, -300, 14], [215, -300, 12], [215, -130, 11], [-10, -130, 10], [-10, -390, 8], [-250, -390, 7], [-250, -150, 7], [-420, -150, 7], [-420, 50, 7], [-600, 50, 6], [-600, 280, 6]], 40),
+    start: 0.055, tunnels: [],
+  },
 ];
 TRACKS.find(t => t.id === 'wangan').name = '湾岸ナイトライン';
+const BASE_N = 5; // 最初からある5コース。挑戦の道の順番と、挑戦状の番号はこの並びに依存する
+
+/* 路面の種類。mu は def.grip で決め、ここは走りの性格だけを持つ。loose=滑らせやすさ, rr=転がり抵抗 */
+const SURF = [{ n: '舗装', loose: 0, rr: 0 }, { n: '砂利', loose: 1, rr: 0.35 }, { n: '砂', loose: 1, rr: 0.8 }];
+const COND = { std: { n: '標準' }, eve: { n: '夕暮れ' }, night: { n: '夜' }, rain: { n: '雨', grip: 0.86 } };
+const trackDef = (id, cond) => { const d = TRACKS.find(t => t.id === id); return cond && cond !== 'std' && COND[cond] ? { ...d, cond, grip: d.grip * (COND[cond].grip || 1), mix: d.mix?.map(m => [m[0], m[1], m[2], m[3] * (COND[cond].grip || 1)]) } : d; };
+const surfName = d => (d.theme === 'yuki' ? '圧雪' : d.theme === 'wangan' ? 'ウェット' : d.mix ? '舗装と砂利' : SURF[d.surf || 0].n) + (d.cond === 'rain' ? '(雨)' : '');
+/* その場所での摩擦。滑る路面では四駆と前輪駆動が有利 */
+const muAt = (T, i, drive) => { const m = T.mu[i]; return m < 0.9 && (drive === '4WD' || drive === 'FF') ? m * 1.05 : m; };
 
 const SEG = 2; // サンプル間隔の目安(m)
 
@@ -74,7 +134,7 @@ function buildTrack(def, reverse = false) {
   const len = cum[M], N = Math.round(len / SEG), ds = len / N;
   const startFrac = reverse ? mod(1 - def.start, 1) : def.start;
   const F = () => new Float32Array(N);
-  const T = { def, reverse, len, N, ds, x: F(), y: F(), z: F(), tx: F(), tz: F(), nx: F(), nz: F(), psi: F(), k: F(), bank: F(), grade: F(), hw: def.hw, wall: F(), wallL: F(), wallR: F(), tunnel: new Uint8Array(N) };
+  const T = { def, reverse, len, N, ds, x: F(), y: F(), z: F(), tx: F(), tz: F(), nx: F(), nz: F(), psi: F(), k: F(), bank: F(), grade: F(), hw: def.hw, wall: F(), wallL: F(), wallR: F(), tunnel: new Uint8Array(N), mu: F(), surf: new Uint8Array(N) };
   let j = 0;
   for (let i = 0; i < N; i++) {
     const s = mod(startFrac * len + i * ds, len);
@@ -87,6 +147,9 @@ function buildTrack(def, reverse = false) {
     const c = mod((reverse ? 1 - f : f) - startFrac, 1), u = Math.abs(i / N - c), q = Math.min(u, 1 - u) * len / sg;
     if (q < 5) T.y[i] += h * Math.exp(-q * q / 2);
   }
+  { const at0 = f => mod((reverse ? 1 - f : f) - startFrac, 1); T.mu.fill(def.grip); T.surf.fill(def.surf || 0); // 場所ごとの路面
+    for (const [a, b, k, g] of def.mix || []) { const i0 = Math.floor(at0(reverse ? b : a) * N), c = Math.floor((b - a) * N); for (let i = 0; i < c; i++) { T.surf[(i0 + i) % N] = k; T.mu[(i0 + i) % N] = g; } }
+    T.puddles = (def.wet || []).map((f, n) => ({ i: Math.floor(at0(f) * N) % N, d: (n % 2 ? 1 : -1) * def.hw * 0.42, r: 2.2 + (n % 3) * 0.5 })); }
   T.crest = F();
   for (let i = 0; i < N; i++) { const g = 6, w = g * ds; T.crest[i] = (T.y[(i + g) % N] - 2 * T.y[i] + T.y[mod(i - g, N)]) / (w * w); }
   for (let i = 0; i < N; i++) {
@@ -99,8 +162,9 @@ function buildTrack(def, reverse = false) {
   for (let i = 0; i < N; i++) raw[i] = -wrapPi(T.psi[(i + 1) % N] - T.psi[mod(i - 1, N)]) / (2 * ds);
   for (let i = 0; i < N; i++) { let s = 0; for (let o = -4; o <= 4; o++) s += raw[mod(i + o, N)]; T.k[i] = s / 9; }
   for (let i = 0; i < N; i++) {
-    let s = 0; for (let o = -10; o <= 10; o++) s += T.k[mod(i + o, N)];
-    T.bank[i] = -clamp(s / 21 * 3.2, -0.075, 0.075); // 右カーブ(k>0)で右側が下がる
+    const bw = def.bankMax ? 26 : 10, bm = def.bankMax || 0.075; let s = 0; for (let o = -bw; o <= bw; o++) s += T.k[mod(i + o, N)];
+    T.bank[i] = -clamp(s / (bw * 2 + 1) * (def.bankK || 3.2), -bm, bm); // 右カーブ(k>0)で右側が下がる
+    if (def.bankMax) T.mu[i] *= 1 + Math.abs(T.bank[i]) * 0.85; // 深いバンクは横向きの力を支える
     const base = def.hw + def.runoff;
     T.wallR[i] = T.k[i] > 0 ? Math.min(base, 0.82 / T.k[i]) : base;
     T.wallL[i] = T.k[i] < 0 ? Math.min(base, -0.82 / T.k[i]) : base;
@@ -147,15 +211,15 @@ function computeLine(T) {
 
 // 車の性能に応じた目標速度(後ろ向き=制動、前向き=加速)
 function speedProfile(T, spec) {
-  const N = T.N, v = new Float32Array(N), mu = spec.grip * T.def.grip * (T.def.grip < 0.9 && (spec.drive === '4WD' || spec.drive === 'FF') ? 1.05 : 1), G = 9.81; // 滑る路面では四駆と前輪駆動が有利
+  const N = T.N, v = new Float32Array(N), M = new Float32Array(N), G = 9.81; for (let i = 0; i < N; i++) M[i] = spec.grip * muAt(T, i, spec.drive);
   for (let i = 0; i < N; i++) {
     const k = Math.max(Math.abs(T.lineK[i]), 1e-4);
     let u = 40;
-    for (let r = 0; r < 3; r++) u = Math.min(spec.vmax, Math.sqrt(mu * (G + spec.df * u * u) / k));
+    for (let r = 0; r < 3; r++) u = Math.min(spec.vmax, Math.sqrt(M[i] * (G + spec.df * u * u) / k));
     v[i] = u;
   }
   for (let r = 0; r < 2; r++) for (let i = N - 1; i >= 0; i--) {
-    const nx = v[(i + 1) % N], grip = mu * (G + spec.df * nx * nx), lat = nx * nx * Math.abs(T.lineK[i]);
+    const nx = v[(i + 1) % N], grip = M[i] * (G + spec.df * nx * nx), lat = nx * nx * Math.abs(T.lineK[i]);
     const dec = Math.sqrt(Math.max(0, grip * grip - lat * lat)) * 0.86 * spec.brake + G * T.grade[i] + 0.4;
     v[i] = Math.min(v[i], Math.sqrt(nx * nx + 2 * Math.max(1.5, dec) * T.ds));
   }
