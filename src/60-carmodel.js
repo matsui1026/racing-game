@@ -36,8 +36,8 @@ function carShape(id) {
 }
 // 排気口の左右位置と高さ(炎の表示でも使う)
 function exhOf(B) { const e = (B.exh || (B.mid ? [-0.27, 0.27] : B.tail === 'quad' ? [-0.62, -0.49, 0.49, 0.62] : [-0.56, 0.56])).slice(); e.y = B.exh2 ?? (B.mid ? (B.exL ? 0.21 : 0.33) : 0.165); return e; }
-function carGeometry(id, hi) {
-  const S = carShape(id), { B, hl, hw, zf, zr, Ra, bx, plan, waist, prof, cab, zA, zE } = S;
+function carGeometry(id, hi, wing) {
+  const S0 = carShape(id), S = wing ? { ...S0, B: { ...S0.B, wing } } : S0, { B, hl, hw, zf, zr, Ra, bx, plan, waist, prof, cab, zA, zE } = S;
   const lathe = (pts, n) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), n);
   const grid = (rows, zone, closeEnds) => { // rows: {p:[[x,y]..], z}
     const P = [], I = [], m = rows[0].p.length, cols = m * 2 - 1;
@@ -104,8 +104,9 @@ function carGeometry(id, hi) {
 
 // ── 車体の描き込み(側面・上面・前後の投影図を1枚に収めた図面)
 const CAR_AT = { px: 409.6, ep: 468.114, w: 2048 };
-function carAtlas(id, size) {
-  const S = carShape(id), { B, hl, hw, zf, zr, Ra, bx, prof, cab, baseY, zA, zE, rA, rE, R, lA, lB, has, dcol } = S, q0 = size / 2048, CD = carById(id);
+const PAINT_DECO = new Set(['side2', 'slash', 'rally', 'skirt', 'skirt2', 'spear', 'twin', 'center', 'twotone', 'bonnet2', 'works', 'works2']); // 模様を選んだ車では、もとの帯を描かない
+function carAtlas(id, size, no, plain) {
+  const S0 = carShape(id), S = plain ? { ...S0, has: k => (PAINT_DECO.has(k) ? undefined : S0.has(k)) } : S0, { B, hl, hw, zf, zr, Ra, bx, prof, cab, baseY, zA, zE, rA, rE, R, lA, lB, has, dcol } = S, q0 = size / 2048, CD = no ? { ...carById(id), no: plateNo(no) } : carById(id);
   const cc = makeCanvas(size, size), dc = makeCanvas(size, size), c = cc.getContext('2d'), d = dc.getContext('2d'); d.fillStyle = 'rgb(80,128,0)'; d.fillRect(0, 0, size, size);
   let mir = false; const both = f => { f(c); f(d); };
   const view = v => { const p = CAR_AT.px * q0, e = CAR_AT.ep * q0; both(g => { g.restore(); g.save(); g.beginPath();
@@ -266,9 +267,9 @@ function carAtlas(id, size) {
 }
 
 const _atlas = {}, carLight = { uCube: { value: null }, uCubeI: { value: 0 }, uNight: { value: 0 } };
-function carPaint(id, color, Q, hi) { // 塗装:メタリック粒子+クリア層。図面を貼り、溝は法線で彫る
-  const sz = hi && Q.clear ? 2048 : Q.far && Q.dpr < 1.5 ? 512 : 1024, k = id + ':' + sz, A = (_atlas[k] = _atlas[k] || carAtlas(id, sz)), B = BODY[id];
-  const M = new THREE.MeshPhysicalMaterial({ color, metalness: 0.0, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1 }), U = (M.U = { uC: { value: A.color }, uD: { value: A.data }, uTail: { value: new THREE.Color() }, uHead: { value: new THREE.Color(1.2, 1.25, 1.35) }, uSz: { value: sz }, uFl: { value: 0.5 } });
+function carPaint(id, color, Q, hi, look = {}) { // 塗装:メタリック粒子+クリア層。図面を貼り、溝は法線で彫る
+  const sz = hi && Q.clear ? 2048 : Q.far && Q.dpr < 1.5 ? 512 : 1024, k = id + ':' + sz + (look.n ? ':' + look.n : '') + (look.p ? ':p' : ''), A = (_atlas[k] = _atlas[k] || carAtlas(id, sz, look.n, !!look.p)), B = BODY[id];
+  const M = new THREE.MeshPhysicalMaterial({ color, metalness: 0.0, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1 }), U = (M.U = { uC: { value: A.color }, uD: { value: A.data }, uTail: { value: new THREE.Color() }, uHead: { value: new THREE.Color(1.2, 1.25, 1.35) }, uSz: { value: sz }, uFl: { value: 0.5 }, uPat: { value: look.p || 0 }, uP2: { value: new THREE.Color(patC(look, color)).multiplyScalar(0.9) }, uMet: { value: 0.3 }, uPrl: { value: 0 }, uHl: { value: B.L / 2 }, uRg: { value: 0 } });
   const S0 = carShape(id); M.defines = { ...M.defines, ...(Q.clear ? { DYNCUBE: 1 } : {}) }; Object.assign(U, { uEnd: { value: B.L / 2 - 0.46 }, uLamp: { value: new THREE.Vector4(...S0.lamp) }, uLampX: { value: B.box || B.lamp === 'pop' ? 99 : B.W * 0.2 } });
   M.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, carLight);
@@ -277,6 +278,7 @@ function carPaint(id, color, Q, hi) { // 塗装:メタリック粒子+クリア�
       #ifdef DYNCUBE
       uniform samplerCube uCube;uniform float uCubeI;
       #endif
+      ${LIVERY_GLSL}
       vec4 dC,dD;float hsh(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
       void carDecal(){vec3 P=oP,N=normalize(oN),dx=dFdx(P),dy=dFdy(P);vec2 u,gx,gy;const float K=1./2048.;float p=409.6*K,e=468.114*K;
         if(oZ>1.5){dC=vec4(0.);dD=vec4(.3,.5,0.,1.);return;}
@@ -289,9 +291,9 @@ function carPaint(id, color, Q, hi) { // 塗装:メタリック粒子+クリア�
         if(k>0.){u=vec2((P.z+2.5)*p,640.*K+abs(P.x)*p);gx=vec2(dx.z,dx.x*s)*p;gy=vec2(dy.z,dy.x*s)*p;vec4 c=textureGrad(uC,u,gx,gy),e2=textureGrad(uD,u,gx,gy);dC=mix(dC,c,k);dD=mix(dD,e2,k);}}
         }
       ` + s.fragmentShader
-      .replace('#include <color_fragment>', '#include <color_fragment>\ncarDecal();float dA=dC.a;diffuseColor.rgb=mix(diffuseColor.rgb,dC.rgb,dA);')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ncarDecal();float dA=dC.a;if(uPat>0&&oZ<1.5)diffuseColor.rgb=mix(diffuseColor.rgb,uP2,livery(oP,normalize(oN)));if(uPrl>0.){float fr=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),1.5);vec3 c0=diffuseColor.rgb;diffuseColor.rgb=mix(c0,mix(c0.gbr,vec3(.62,.48,.95),.55)*(.35+dot(c0,vec3(.5))),fr*.85*uPrl);}diffuseColor.rgb=mix(diffuseColor.rgb,dC.rgb,dA);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,dD.r,smoothstep(.0,.6,dA));')
-      .replace('#include <metalnessmap_fragment>', 'float gls=smoothstep(.14,.06,dD.r)*step(.5,dA);float metalnessFactor=mix(uFl*.52,gls*.35,smoothstep(0.,.5,dA));')
+      .replace('#include <metalnessmap_fragment>', 'float gls=smoothstep(.14,.06,dD.r)*step(.5,dA);float metalnessFactor=mix(uMet,gls*.35,smoothstep(0.,.5,dA));')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         {vec2 hd=vec2(dFdx(dD.g),dFdy(dD.g))*.020;vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1)*faceDirection;vec3 g=sign(dt)*(hd.x*r1+hd.y*r2);normal=normalize(abs(dt)*normal-clamp(g,-abs(dt)*1.2,abs(dt)*1.2));
         float fd=length(vViewPosition);float fk=(1.-smoothstep(2.,9.,fd))*(1.-dA)*uFl;vec3 fq=floor(oP*950.);normal=normalize(normal+(vec3(hsh(fq),hsh(fq+7.),hsh(fq+13.))-.5)*.16*fk);}`)
@@ -328,24 +330,24 @@ let _aoTex = null; function carShadowTex() { if (_aoTex) return _aoTex; const c 
 const PAINTS = ['#e9ebee', '#17191c', '#d7261b', '#ffc400', '#0b50b0', '#2f7d5b', '#e88aa8', '#7b8794', '#e8762a', '#26352e', '#5a3f8c', '#7fc4e8'];
 const _geoCache = {};
 class CarVisual {
-  constructor(id, color, Q, isPlayer) {
-    const hi = !!isPlayer && Q.clear !== undefined && Q.dpr > 1, gk = id + (hi ? ':h' : ':m'), G2 = (_geoCache[gk] = _geoCache[gk] || carGeometry(id, hi)); this.G = G2; this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body); const B = G2.B;
-    this.paint = carPaint(id, color, Q, hi); this.trim = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.2, roughness: 0.42, side: THREE.DoubleSide }); this.setColor(color);
+  constructor(id, color, Q, isPlayer, look_) {
+    const look = (this.look = cleanLook(look_)), hi = !!isPlayer && Q.clear !== undefined && Q.dpr > 1, gk = id + (hi ? ':h' : ':m') + (look.g ? ':' + look.g : ''), G2 = (_geoCache[gk] = _geoCache[gk] || carGeometry(id, hi, look.g)); this.G = G2; this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body); const B = G2.B;
+    this.lkey = lookKey(look_); this.low = [0, 0.028, 0.055][look.h || 0]; { const lin = (h, k) => { const c = new THREE.Color(h); return [c.r * k, c.g * k, c.b * k]; }; this.glowC = look.u ? lin(look.u, 1.7) : null; this.flame = look.b ? lin(look.b, 6) : null; } this.paint = carPaint(id, color, Q, hi, look); this.trim = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.2, roughness: 0.42, side: THREE.DoubleSide }); this.setColor(color);
     this.trim.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', 'float lum_=dot(vColor.rgb,vec3(.33));float metalnessFactor=mix(.05,.95,smoothstep(.06,.25,lum_));').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.5,.16,smoothstep(.06,.25,dot(vColor.rgb,vec3(.33))));').replace('#include <opaque_fragment>', 'outgoingLight*=smoothstep(.0019,.0028,vColor.g);\n#include <opaque_fragment>'); };
     for (const k of ['paint', 'trim']) { const m = new THREE.Mesh(G2[k], this[k]); m.castShadow = true; this.body.add(m); }
-    const [st, wc] = B.wh, wk = 'w' + st + (wc || '') + hi, wg = (_geoCache[wk] = _geoCache[wk] || wheelGeometry(st, hi, wc)), cg = (_geoCache.cal = _geoCache.cal || caliperGeometry());
-    this.wm = new THREE.MeshStandardMaterial({ vertexColors: true }); this.wm.onBeforeCompile = this.trim.onBeforeCompile; this.wm.customProgramCacheKey = this.trim.customProgramCacheKey = () => 'cartrim'; this.cm = new THREE.MeshStandardMaterial({ color: B.cal || '#b3140f', roughness: 0.35 });
+    const st = look.w ?? B.wh[0], wc = look.wc || (look.w == null ? B.wh[1] : undefined), wk = 'w' + st + (wc || '') + hi, wg = (_geoCache[wk] = _geoCache[wk] || wheelGeometry(st, hi, wc)), cg = (_geoCache.cal = _geoCache.cal || caliperGeometry());
+    this.wm = new THREE.MeshStandardMaterial({ vertexColors: true }); this.wm.onBeforeCompile = this.trim.onBeforeCompile; this.wm.customProgramCacheKey = this.trim.customProgramCacheKey = () => 'cartrim'; this.cm = new THREE.MeshStandardMaterial({ color: look.k || B.cal || '#b3140f', roughness: 0.35 });
     this.wheels = []; for (const [z, f] of [[G2.zf, 1], [G2.zr, 0]]) for (const s of [-1, 1]) { const h = new THREE.Group(), m = new THREE.Mesh(wg, this.wm), w = 0.232 + (f ? 0 : 0.03) + (B.mid ? 0.03 : 0); m.scale.set(w * s, B.r, B.r); m.castShadow = true; h.add(m); if (hi) { const q = new THREE.Mesh(cg, this.cm); q.scale.set(w * s, B.r, B.r); h.add(q); } h.position.set(s * (B.W / 2 + B.flare - w / 2 - 0.028), B.r, z); this.root.add(h); this.wheels.push({ h, m, f, s }); }
     const sm = (this.sm = new THREE.MeshBasicMaterial({ map: carShadowTex(), color: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, fog: false, opacity: Q.shadow ? 0.82 : 0.95 })), sh = new THREE.Mesh(_geoCache.sh = _geoCache.sh || new THREE.PlaneGeometry(1, 1), sm); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.022; sh.scale.set(B.W * 1.42, B.L * 1.2, 1); sh.renderOrder = 2; this.root.add(sh); this.shd = sh;
   }
-  setColor(c) { this.paint.color.set(c).multiplyScalar(0.86); const h = this.paint.color.getHSL({}); this.paint.U.uFl.value = h.l > 0.75 ? 0.25 : h.l < 0.12 ? 0.75 : 0.62; }
+  setColor(c) { this.paint.color.set(c).multiplyScalar(0.86); const h = this.paint.color.getHSL({}), fl = h.l > 0.75 ? 0.25 : h.l < 0.12 ? 0.75 : 0.62, F = FIN_V[this.look.f || 0], P = this.paint; P.U.uP2.value.set(patC(this.look, c)).multiplyScalar(0.9); P.U.uFl.value = fl * F[3]; P.U.uMet.value = F[0] ?? fl * 0.52; P.U.uPrl.value = F[4]; P.roughness = F[1]; P.clearcoat = F[2]; }
   sync(c, T, dt) { // 物理状態 → 表示姿勢
     const i = c.idx, r = this.root; const cr = Math.cos(wrapPi(c.psi - T.psi[i])), sr = Math.sin(wrapPi(c.psi - T.psi[i]));
     const pg = c.air ? 0 : T.grade[i], bk = c.air ? 0 : T.bank[i]; // 進行方向の勾配+横傾斜
     if (T.free) { this.gp = damp(this.gp ?? 0, c.air ? clamp((c.vyUp || 0) / Math.max(9, c.vx), -0.5, 0.45) * 0.8 : c.sf || 0, c.air ? 3 : 16, dt); this.gr = damp(this.gr ?? 0, c.air ? 0 : c.sr || 0, c.air ? 1.5 : 14, dt); }
     else { this.gp = damp(this.gp ?? pg, pg * cr - bk * sr, 14, dt); this.gr = damp(this.gr ?? bk, bk * cr + pg * sr, 14, dt); }
     r.position.set(c.x, c.y, c.z); r.rotation.set(-Math.atan(this.gp), c.psi, -Math.atan(this.gr), 'YXZ');
-    this.body.rotation.set(c.pitch * 1.0, 0, -c.roll); this.body.position.y = 0.012 * Math.sin(c.wheelA * 0.7) * clamp(c.vx / 60, 0, 1);
+    this.body.rotation.set(c.pitch * 1.0, 0, -c.roll); this.body.position.y = -this.low + 0.012 * Math.sin(c.wheelA * 0.7) * clamp(c.vx / 60, 0, 1);
     const st = c.drift ? clamp(-c.beta * 0.9, -0.6, 0.6) : -c.st * clamp(5 / Math.max(5, c.vx * 0.5), 0.14, 0.5);
     this.sa = damp(this.sa || 0, st, 18, dt);
     for (const w of this.wheels) { if (w.f) w.h.rotation.y = this.sa; w.m.rotation.x = c.wheelA; }

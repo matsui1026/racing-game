@@ -7,7 +7,7 @@ if (isMainThread) {
   for (const r of rows) console.log(r.ok ? 'OK' : 'NG', r.rule, r.id, `差 ${r.gap}秒`, r.stall > 0 ? `停滞 ${r.stall}秒` : '');
   console.log(bad.length ? `NG ${bad.length}件` : `全${rows.length}件 OK`); process.exit(bad.length ? 1 : 0);
 } else {
-  const dir = new URL('../../src/', import.meta.url), src = ['00-core', '10-tracks', '12-terrain', '15-cars', '20-physics', '28-balance', '30-race', '34-drive', '85-data'].map(f => fs.readFileSync(new URL(f + '.js', dir), 'utf8')).join('\n');
+  const dir = new URL('../../src/', import.meta.url), src = ['00-core', '10-tracks', '12-terrain', '15-cars', '20-physics', '28-balance', '30-race', '32-style', '34-drive', '35-rally', '36-rush', '37-chase', '38-school', '85-data'].map(f => fs.readFileSync(new URL(f + '.js', dir), 'utf8')).join('\n');
   const M = new Function('PAINTS', src + ';return {TRACKS,buildTrack,CAR_ORDER,makeRace,stepRace,makeDriver,makeField,fieldSpecs,DEFAULT_SAVE,myCar,playSpec,carSpeed}')(Array.from({ length: 12 }, (_, i) => '#' + i));
   const { i, track } = workerData, T = M.buildTrack(M.TRACKS.find(t => t.id === track), false), out = [];
   M.CAR_ORDER.forEach((id, n) => {

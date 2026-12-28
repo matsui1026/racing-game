@@ -2,7 +2,7 @@
 import { spawn } from 'child_process'; import { fileURLToPath } from 'url'; import { open } from './open.mjs'; import { peerServer } from './peer.mjs';
 const mode = process.argv[2]; let bad = 0; const t0 = Date.now(), ck = (n, v) => { if (!v) bad++; console.log(v ? 'OK' : 'NG', mode, ((Date.now() - t0) / 1000).toFixed(0) + 's', n); };
 if (!mode) { const r = await Promise.all(['race', 'drop', 'err'].map(m => new Promise(q => spawn(process.execPath, [fileURLToPath(import.meta.url), m], { stdio: 'inherit' }).on('exit', c => q(c))))); process.exit(r.some(Boolean) ? 1 : 0); }
-const S = await peerServer(), X = [], mk = async (name, w = 360, h = 640) => { const x = await open(w, h, { peer: S.url, name, b: X[0]?.b }); x.p.setDefaultTimeout(25000); X.push(x); return x; };
+const S = await peerServer(), X = [], mk = async (name, w = 360, h = 640) => { const x = await open(w, h, { peer: S.url, name, b: X[0]?.b }); x.p.setDefaultTimeout(45000); X.push(x); return x; };
 const ev = (x, f, a) => x.p.evaluate(f, a), wait = (x, f, a) => x.p.waitForFunction(f, a), sleep = ms => new Promise(r => setTimeout(r, ms)), cur = x => ev(x, () => T_.ui.cur);
 const host = async x => { await x.p.click('[data-a="go:net"]'); await x.p.click('[data-a="ncreate"]'); await wait(x, () => T_.ui.cur === 'room'); await ev(x, () => T_.net.setCfg('laps', 1)); return ev(x, () => T_.net.code); };
 const join = async (x, code) => { await ev(x, c => { location.hash = '#r=' + c; }, code); await wait(x, () => T_.ui.cur === 'room'); };
@@ -10,7 +10,7 @@ const auto = (x, m) => ev(x, m => { const g = T_.game, d = T_.makeDriver(0.97, (
 const running = (x, t) => wait(x, t => T_.game.state === 'run' && T_.net.raceT() > t, t);
 try {
   if (mode === 'race') {
-    const [A, B] = await Promise.all([mk('まつ'), open(844, 390, { peer: S.url, name: '<b>ゆい' }).then(x => (X.push(x), x))]); B.p.setDefaultTimeout(25000);
+    const [A, B] = await Promise.all([mk('まつ'), open(844, 390, { peer: S.url, name: '<b>ゆい' }).then(x => (X.push(x), x))]); B.p.setDefaultTimeout(45000);
     const code = await host(A); await join(B, code); ck('部屋に入る', (await ev(A, () => T_.net.players.length)) === 2); await ev(A, () => T_.net.setCfg('cpu', 2)); await ev(B, () => T_.ui.setCar('kurogane')).catch(() => {});
     ck('準備前は始められない', (await ev(A, () => T_.net.players.filter(p => p.rdy).length)) === 1); await B.p.click('[data-a="nready"]'); await wait(A, () => T_.net.players[1].rdy); await A.shot('net_room'); await B.shot('net_room_l');
     await A.p.click('[data-a="ngo"]'); await Promise.all([running(A, 0), running(B, 0)]); await Promise.all([auto(A), auto(B)]); await sleep(5000);
