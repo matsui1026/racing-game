@@ -20,8 +20,8 @@ Object.assign(ui, {
     this.lastRes = r; const el = $('#res'), q = r.rally; $$('.scr').forEach(s => s.classList.remove('on')); this.cur = 'res';
     el.innerHTML = `<div class="rk sign"><b class="n">${q.over ? q.rank : r.place}</b><span>位<br>${q.over ? '総合' : `SS${q.i}`}</span></div><div class="low">${q.over && q.rank === 1 ? `<div class="sign unl med"><i></i><div><b>${esc(q.def.n)} 優勝</b><span>${esc(carById(q.car).name)}</span></div></div>` : ''}
     <h3 class="cph">${q.over ? '最終順位' : `総合 ${q.rank} 位(SS${q.i} まで)`}</h3>${this.rlTb(q.tb)}${q.i > 1 ? `<h3 class="cph">SS${q.i} の結果</h3>${this.rlTb(q.st)}` : ''}
-    <div class="rows">${r.rows.map(v => `<div><span>${esc(v[0])}</span><span class="n">¥${fmtNum(v[1])}</span></div>`).join('')}<div class="tt"><span>獲得賞金</span><span class="n">¥${fmtNum(r.sum)}</span></div></div>
-    <div class="acts"><button class="go" data-a="${q.over ? 'rlend' : 'rlnext'}">${q.over ? 'ラリーを終える' : '次の区間へ'}</button><button class="sub" data-a="replay">リプレイ</button><button class="sub" data-a="quit">ホームへ</button></div></div>`; el.classList.add('on');
+    ${this.gainHTML(r)}<div class="rows">${r.rows.concat(r.pg?.rows || []).map(v => `<div><span>${esc(v[0])}</span><span class="n">¥${fmtNum(v[1])}</span></div>`).join('')}<div class="tt"><span>獲得賞金</span><span class="n">¥${fmtNum(r.sum + (r.pg?.pay || 0))}</span></div></div>
+    <div class="acts"><button class="go" data-a="${q.over ? 'rlend' : 'rlnext'}">${q.over ? 'ラリーを終える' : '次の区間へ'}</button><button class="sub" data-a="replay">リプレイ</button><button class="sub" data-a="quit">ホームへ</button></div></div>`; el.classList.add('on'); this.gainRun(r, el);
   },
   // ── 自由ドライブ
   r_drive() {

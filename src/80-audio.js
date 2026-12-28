@@ -111,6 +111,12 @@ class GameAudio {
       case 'up': T1(784, 0.07, 0.13, 'triangle'); T1(1175, 0.12, 0.13, 'triangle', 0.07); break;
       case 'down': T1(440, 0.12, 0.1, 'triangle', 0, this.sfx, 330); break;
       case 'lap': [784, 988, 1175, 1568].forEach((f, i) => T1(f, 0.12, 0.13, 'triangle', i * 0.07)); break;
+      case 'near': this.burst('bandpass', 700, 0.32, 0.55, 0, this.sfx, 0.9); this.burst('highpass', 2600, 0.2, 0.2, 0.03); T1(1319, 0.09, 0.1, 'triangle', 0.02); T1(1760, 0.12, 0.1, 'triangle', 0.08); break;
+      case 'chain': { const q = [0, 2, 4, 7, 9][(p - 1) % 5] + 12 * Math.min(2, Math.floor((p - 1) / 5)), f = 587 * 2 ** (q / 12); T1(f, 0.07, 0.09, 'triangle'); T1(f * 1.5, 0.1, 0.05, 'triangle', 0.04); break; } // 続くほど音が上がる
+      case 'gate': [659, 880, 1319].forEach((f, i) => { T1(f, i === 2 ? 0.3 : 0.09, 0.13, 'triangle', i * 0.07); T1(f / 2, i === 2 ? 0.3 : 0.09, 0.07, 'square', i * 0.07); }); break;
+      case 'stamp': this.burst('lowpass', 190, 0.16, 0.9); this.burst('bandpass', 900, 0.05, 0.3); T1(82, 0.14, 0.3, 'sine', 0, this.sfx, 48); break;
+      case 'rank': [[523, 0], [784, 0.1], [1046, 0.2], [1319, 0.34], [1568, 0.48]].forEach(([f, w], i) => { T1(f, i > 3 ? 0.9 : 0.16, 0.13, 'triangle', w); T1(f / 2, i > 3 ? 0.9 : 0.16, 0.06, 'square', w); }); break;
+      case 'shutter': this.burst('highpass', 3200, 0.035, 0.5); this.burst('bandpass', 1500, 0.06, 0.45, 0.07); break;
       case 'drift': [988, 1319].forEach((f, i) => T1(f, 0.1, 0.1, 'triangle', i * 0.06)); break;
       case 'rewind': T1(1400, 0.5, 0.1, 'sawtooth', 0, this.sfx, 180); break;
       case 'coin': T1(1568, 0.05, 0.05, 'triangle'); break;
@@ -120,11 +126,11 @@ class GameAudio {
     }
   }
   // ── BGM:先読みシーケンサ
-  setTrack(name) { this.want = name; if (!this.on) return; if (this.cur === name) return; this.cur = name; this.step = 0; this.next = this.ctx.currentTime + 0.12; clearInterval(this.iv); if (name) this.iv = setInterval(() => this.seq(), 40); }
+  setTrack(name) { this.want = name; this.rate = 1; if (!this.on) return; if (this.cur === name) return; this.cur = name; this.step = 0; this.next = this.ctx.currentTime + 0.12; clearInterval(this.iv); if (name) this.iv = setInterval(() => this.seq(), 40); }
   duck(v) { if (this.on) this.bgm.gain.setTargetAtTime(this.vol.bgm * 0.8 * v, this.ctx.currentTime, 0.15); }
   seq() {
     const S = SONGS[this.cur]; if (!S || this.ctx.state !== 'running') { this.next = this.ctx.currentTime + 0.1; return; } if (this.next < this.ctx.currentTime - 0.3) this.next = this.ctx.currentTime + 0.05;
-    while (this.next < this.ctx.currentTime + 0.16) { this.note(S, this.step, this.next - this.ctx.currentTime); this.next += 60 / S.bpm / 4; this.step++; }
+    while (this.next < this.ctx.currentTime + 0.16) { this.note(S, this.step, this.next - this.ctx.currentTime); this.next += 60 / S.bpm / 4 / (this.rate || 1); this.step++; }
   }
   note(S, st, w) {
     w = Math.max(0, w); const bar = Math.floor(st / 16), i = st % 16, sec = Math.floor(bar / 8) % S.form.length, F = S.form[sec], ch = S.chords[(F.c || 0)][bar % 4], root = ch[0] + S.key, B = this.bgm, hz = m => 440 * Math.pow(2, (m - 69) / 12), c = this.ctx, d = 60 / S.bpm / 4;

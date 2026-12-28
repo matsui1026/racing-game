@@ -9,9 +9,9 @@ Object.assign(Game.prototype, {
   recCut(sec) { if (this.rec) this.rec.length = Math.max(0, this.rec.length - Math.round(sec * RHZ)); },
   replayStart() {
     if (!this.R || !this.rec || this.rec.length < 20 || this.state !== 'fin') return false; this.rs = { keep: this.R.cars.map(c => RK.map(f => c[f])), t: 0, end: (this.rec.length - 2) / RHZ, cam: -1, ct: 0, spd: 1, hold: false };
-    this.state = 'replay'; this.skids.clear(); this.smoke.clear(); this.spark.clear(); this.lineA.mesh.visible = false; if (this.ghostV) this.ghostV.root.visible = false; this.shake = 0; this.audio.duck(0.55); this.replayCut(); return true;
+    this.state = 'replay'; this.skids.clear(); this.smoke.clear(); this.spark.clear(); this.lineA.mesh.visible = false; for (const g of this.props || []) g.root.visible = false; if (this.ghostV) this.ghostV.root.visible = false; this.shake = 0; this.audio.duck(0.55); this.replayCut(); return true;
   },
-  replayStop() { const R = this.R; if (this.state !== 'replay') return; R.cars.forEach((c, i) => RK.forEach((f, j) => (c[f] = this.rs.keep[i][j]))); this.rs = null; this.state = 'fin'; this.skids.last.clear(); this.finT = 3; },
+  replayStop() { const R = this.R; if (this.state !== 'replay') return; R.cars.forEach((c, i) => RK.forEach((f, j) => (c[f] = this.rs.keep[i][j]))); this.rs = null; this.state = 'fin'; this.skids.last.clear(); this.finT = 3; for (const g of this.props || []) g.root.visible = true; },
   replayCut(k) { const s = this.rs; s.cam = k ?? (s.cam + 1) % 5; s.ct = 0; s.pos = null; this.skids.last.clear(); },
   tickReplay(dt) {
     const s = this.rs, R = this.R, T = this.T, P = R.player, D = dt * s.spd * (s.hold ? 0 : 1); s.t += D; if (s.t >= s.end) { ui.replayEnd(); return; }

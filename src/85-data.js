@@ -1,6 +1,6 @@
 // ───────── 進行データとセーブ ─────────
 const SAVE_KEY = 'touge-record-v1';
-const DEFAULT_SAVE = () => ({ cr: 3000, cur: 'hayate', cars: { hayate: { up: {}, color: '#e9ebee' } }, stars: {}, best: {}, daily: {}, seen: {}, races: 0, wins: 0, drift: 0, rec: {}, medals: {}, cup: null, cups: 0, mig: 2, name: '', netw: 0, rally: null, rwin: {}, fr: {},
+const DEFAULT_SAVE = () => ({ cr: 3000, cur: 'hayate', cars: { hayate: { up: {}, color: '#e9ebee' } }, stars: {}, best: {}, daily: {}, seen: {}, races: 0, wins: 0, drift: 0, rec: {}, medals: {}, cup: null, cups: 0, mig: 2, name: '', netw: 0, rally: null, rwin: {}, fr: {}, xp: 0, cnt: {}, today: null, seal: {}, lic: {}, rush: {}, chw: {}, own: {},
   opt: { diff: 'easy', ctl: 'slide', accel: true, line: true, q: 'auto', bgm: 0.55, sfx: 0.9, cam: 0, swap: false, sens: 1, vib: true, gear: false, tsens: 1, tinv: false, level: true, vs: 'mix', rule: 'one', note: 'both' } });
 const OLD_PRICE = { mizuki: 9000, kurogane: 16000, raiden: 30000, shiranui: 56000, amatsu: 98000 };
 const Store = {
@@ -10,7 +10,7 @@ const Store = {
 };
 const myCar = (s, id) => (s.cars[id] = s.cars[id] || { up: {}, color: carById(id).color });
 const DIFFS = { easy: { name: 'ビギナー', note: '自動減速とハンドル補助あり', steer: 0.5, brake: 0.8, skill: -0.075, catchup: 0.1, bonus: 1 }, sport: { name: 'スポーツ', note: '補助は控えめ。報酬 1.25 倍', steer: 0.2, brake: 0.3, skill: -0.015, catchup: 0.06, bonus: 1.25 }, pro: { name: 'プロ', note: '補助なし。報酬 1.6 倍', steer: 0, brake: 0, skill: 0.03, catchup: 0.02, bonus: 1.6 } };
-const MODE_NAME = { race: 'レース', duel: '一騎打ち', elim: '最下位脱落', time: 'タイムアタック', drift: 'ドリフト審査', rally: 'ラリー', drive: '自由ドライブ' };
+const MODE_NAME = { race: 'レース', duel: '一騎打ち', elim: '最下位脱落', time: 'タイムアタック', drift: 'ドリフト審査', rally: 'ラリー', drive: '自由ドライブ', rush: 'どこまでも', chase: '追走', school: '教習' };
 const BOSS = {
   coast: { name: '三上', title: '潮風の', car: 'mizuki', car2: 'kagerou', color: '#e8762a', a: '観光なら帰りな。この海岸線は、俺の庭だ。', win: '……いい走りだ。桜坂に行け。もっと速い奴がいる。', lose: '潮の匂いを覚えて、また来な。' },
   sakura: { name: '早乙女', title: '花道の', car: 'hayate', car2: 'tsumuji', color: '#e88aa8', a: '縁石は飾りじゃない。教えてあげる。', win: 'ブレーキの奥に、まだ景色があったのね。', lose: '一周ごとに、丁寧にね。' },
@@ -28,13 +28,13 @@ const CH_REQ = { coast: [0, 0.905], sakura: [0.25, 0.92], maple: [0.7, 0.93], yu
 const CHAPTERS = [];
 for (const rev of [false, true]) for (const t of TRACKS.slice(0, BASE_N)) {
   const lv = TRACKS.indexOf(t) + (rev ? 5 : 0), id = t.id + (rev ? '_r' : ''), mult = [1, 1.5, 2.2, 3, 4, 5, 6, 7, 8.5, 10][lv];
-  const sp = { coast: 'time', sakura: 'drift', maple: 'elim', yuki: 'drift', wangan: 'elim' }[t.id], m2 = rev ? { time: 'elim', drift: 'time', elim: t.id === 'wangan' ? 'time' : 'drift' }[sp] : sp;
+  const sp = { coast: 'time', sakura: 'drift', maple: 'elim', yuki: 'drift', wangan: 'elim' }[t.id], m2 = rev ? { time: 'elim', drift: 'time', elim: t.id === 'wangan' ? 'time' : 'drift' }[sp] : sp, m3 = rev && (t.id === 'coast' || t.id === 'wangan') ? 'rush' : m2, cond = rev ? { coast: 'eve', sakura: 'night', maple: 'rain', yuki: 'night', wangan: 'rain' }[t.id] : undefined;
   const up = [0, 0, 1, 1, 1, 2, 2, 2, 2, 3][lv], sk = [0.855, 0.87, 0.885, 0.89, 0.9, 0.91, 0.92, 0.922, 0.94, 0.95][lv];
   CHAPTERS.push({ id, track: t.id, rev, lv, name: t.name + (rev ? ' 逆走' : ''), events: [
     { id: id + '-1', mode: 'race', laps: 2, n: 7, reward: 2600 * mult, sk, up },
-    { id: id + '-2', mode: m2, laps: m2 === 'elim' ? 9 : 2, n: m2 === 'elim' ? 5 : 0, reward: 2200 * mult, sk: sk + 0.005, up, every: 22 },
+    { id: id + '-2', mode: m3, laps: m3 === 'elim' ? 9 : 2, n: m3 === 'elim' ? 5 : 0, reward: 2200 * mult, sk: sk + 0.005, up, every: 22 },
     { id: id + '-3', mode: 'duel', laps: 2, n: 1, reward: 4600 * mult, sk: sk + 0.035, boss: BOSS[t.id], bcar: rev ? BOSS[t.id].car2 : BOSS[t.id].car, up: rev ? 1 + (lv > 6) + (lv > 8) : up },
-  ].map((e, i) => ({ ...e, track: t.id, rev, lv, ch: id, i })) });
+  ].map((e, i) => ({ ...e, track: t.id, rev, cond, lv, ch: id, i })) });
 }
 // 新しい道:挑戦の道とは別に、最初から走れる6章
 ['oval', 'mori', 'tanada', 'sakyu', 'minato', 'kazan'].forEach((id, k) => {
@@ -78,7 +78,7 @@ function makeField(s, e) {
   const rule = ruleOf(s, e), pid = pidOf(s, e), k = classIdx(carById(pid)), names = sh(RIVALS.slice()), all = CARS.filter(c => c.id !== pid), near = d => sh(all.filter(c => Math.abs(classIdx(c) - k) <= d)); let pool;
   if (rule === 'one') pool = [carById(pid)]; else if (rule === 'class') { pool = near(0); if (pool.length < e.n) pool = pool.concat(near(0)); } else if (rule === 'handi') pool = near(1); else pool = near(e.free || e.daily ? 2 : 1); // 離れすぎた車どうしは、速さをそろえても走りがかみ合わない
   const my = s.cars[pid]?.color || carById(pid).color, ps = PAINT_SEQ.map(i => PAINTS[i]).filter(c => c !== my), used = {};
-  return Array.from({ length: e.n }, (_, i) => { const c = pool[i % pool.length], n = (used[c.id] = (used[c.id] || 0) + 1); return { name: names[i], id: c.id, color: rule === 'one' ? ps[i % ps.length] : n > 1 ? ps[(i * 5) % ps.length] : c.color, ds: 0.022 - 0.044 * i / Math.max(1, e.n - 1) }; });
+  return Array.from({ length: e.n }, (_, i) => { const c = pool[i % pool.length], n = (used[c.id] = (used[c.id] || 0) + 1); const col = rule === 'one' ? ps[i % ps.length] : n > 1 ? ps[(i * 5) % ps.length] : c.color; return { name: names[i], id: c.id, color: col, look: typeof rivalLook === 'function' ? rivalLook(names[i], col) : null, ds: 0.022 - 0.044 * i / Math.max(1, e.n - 1) }; });
 }
 /* 出走表を、走れる性能に変える */
 function fieldSpecs(s, e, T, field, me) {

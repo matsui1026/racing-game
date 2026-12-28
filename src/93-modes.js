@@ -30,12 +30,12 @@ Object.assign(Game.prototype, {
     const r = makeRng(this.save.races * 17 + 3), L = CARS.filter(c => ['D', 'C', 'B', 'E'].includes(classOf(c))); return Array.from({ length: this.q === 'low' ? 3 : 4 }, () => { const c = L[r() * L.length | 0]; return { spec: carSpec(c), skill: 0.46 + r() * 0.1, name: c.name, boost: false, color: PAINTS[r() * PAINTS.length | 0] }; });
   },
   driveInit(R) {
-    const s = this.save, T = this.T, D = (R.drive = T.free.drive), k = this.ev.track; D.rec = s.fr[k] = Object.assign(freshDrive(), s.fr[k]); D.run = null; D.cool = 0; D.km = 0; T.free.ev.length = 0; T.free.edT = 0; this.seaT = 0;
+    const s = this.save, T = this.T, D = (R.drive = T.free.drive), k = this.ev.track; D.rec = s.fr[k] = Object.assign(freshDrive(), s.fr[k]); D.run = null; D.cool = 0; D.km = 0; this.driveKm = 0; T.free.ev.length = 0; T.free.edT = 0; this.seaT = 0;
     R.cars.forEach(c => { if (c === R.player) return placeCar(c, T, mod(T.N - 20, T.N), -T.hw * 0.4); const n = R.cars.indexOf(c); c.ai.lane = -T.hw * 0.45; placeCar(c, T, Math.floor(T.N * (n + 0.35) / (R.cars.length + 0.4)), c.ai.lane); });
   },
   driveSave() { const D = this.R?.drive; if (!D) return; D.rec.km += D.km; D.km = 0; for (const k of ['jump', 'drift', 'top', 'km']) D.rec[k] = Math.round(D.rec[k] * 100) / 100; Store.save(this.save); },
   driveStep(R, dt) {
-    const P = R.player, D = R.drive; if (this.seaT > 0) { this.seaT -= dt; this.inp.thr = 0; P.vx *= 1 - dt * 4; if (this.seaT <= 0) { toRoad(R); this.snapCam = true; this.skids.last.clear(); } }
+    const P = R.player, D = R.drive; this.driveKm = (this.driveKm || 0) + carSpeed(P) * dt / 1000; if (this.seaT > 0) { this.seaT -= dt; this.inp.thr = 0; P.vx *= 1 - dt * 4; if (this.seaT <= 0) { toRoad(R); this.snapCam = true; this.skids.last.clear(); } }
     // 案内:競走中は次の旗門、ふだんは近いスタンプ、集め終えたら競走の入口
     let best = null, bd = 1e9; const see = (q, k) => { const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < bd) { bd = d; best = { q, k }; } }; if (D.run) see(D.run.d.g[Math.min(8, D.run.k)], 'gate'); else { D.stamps.forEach(q => D.rec.st.includes(q.n) || see(q, 'stamp')); if (!best) D.dash.forEach(d => (D.rec.dash[d.n] ?? 1e9) > d.t[0] && see(d.g[0], 'dash')); } this.nav = best && { ...best, d: bd };
   },
