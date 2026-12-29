@@ -29,10 +29,22 @@ const THEMES = {
     ground: ['#6a7e44', '#7a8a4c', '#8a8a56'], rock: '#8a8272', asphalt: '#4b4c50', shoulder: '#6a7a48', wall: 'oval', center: 'none' },
   minato: { sun: [0.35, 0.5, 0.6], sunC: '#bccbff', sunI: 0.75, hemiS: '#5e6a96', hemiG: '#7a543c', hemiI: 1.9, env: 0.85, top: '#060a1e', mid: '#141d40', hor: '#443a58', fog: '#24233a', fogSun: '#2c2c48', fogD: 0.0017, cloud: 0.18, cloudC: '#30304f', cloudS: '#0e1024', expo: 1.18, ridge: '#10152c', fuji: 0, fujiAz: 0, night: 1, wet: 1, wx: 'none', bloom: 0.75, lamp: [1.6, 1.0, 0.52, 1.0, 4.2, 12],
     ground: ['#464e3a', '#50563e', '#565040'], rock: '#4c4844', asphalt: '#4c4c4f', shoulder: '#77726a', wall: 'stone', center: 'none' },
+  kuko: { sun: [0.5, 0.66, 0.42], sunC: '#fff4e2', sunI: 3.4, hemiS: '#b4d8ff', hemiG: '#94967f', hemiI: 1.2, env: 0.8, top: '#1259c0', mid: '#5aa8ec', hor: '#dff0f8', fog: '#cae2ee', fogSun: '#fff6e2', fogD: 0.0008, rh: 0.6, cloud: 0.38, cloudC: '#ffffff', cloudS: '#b4c8de', expo: 0.9, ridge: '#86a6b8', fuji: 0.9, fujiAz: 1.1, bloom: 0.25,
+    ground: ['#6f8348', '#80915a', '#8f9a68'], rock: '#8d8a80', asphalt: '#55585c', shoulder: '#8a8c8e', wall: 'jersey', center: 'dash' },
+  shima: { sun: [0.3, 0.86, -0.32], sunC: '#fff6e0', sunI: 3.5, hemiS: '#a8dcff', hemiG: '#9fb89a', hemiI: 1.3, env: 0.85, top: '#0a62cc', mid: '#3fa6ee', hor: '#cdf0f6', fog: '#bfe8ee', fogSun: '#fbfdf0', fogD: 0.0006, rh: 0.2, cloud: 0.3, cloudC: '#ffffff', cloudS: '#b0cde2', expo: 0.9, ridge: '#6fb4bc', fuji: 0, fujiAz: 0, bloom: 0.28,
+    ground: ['#5f8a3e', '#79a04a', '#a8b068'], rock: '#a39c86', asphalt: '#666866', shoulder: '#b9b4a2', wall: 'guard', center: 'yellow' },
+  take: { sun: [-0.42, 0.52, 0.5], sunC: '#fff0c2', sunI: 3.0, hemiS: '#cfe6c4', hemiG: '#5f7044', hemiI: 1.5, env: 0.75, top: '#4f8fae', mid: '#a4cdb8', hor: '#eaf2d2', fog: '#bfd3a6', fogSun: '#fdf6cc', fogD: 0.0030, cloud: 0.28, cloudC: '#ffffff', cloudS: '#bccbbf', expo: 0.98, ridge: '#7ba488', fuji: 0, fujiAz: 0, bloom: 0.4,
+    ground: ['#5d7a32', '#6e8a3a', '#7d7c42'], rock: '#76766a', asphalt: '#565752', shoulder: '#6f7450', wall: 'bamboo', center: 'none' },
+  koen: { sun: [0.4, 0.5, 0.45], sunC: '#c4b4ff', sunI: 0.9, hemiS: '#6a5ca8', hemiG: '#5a3a5c', hemiI: 1.7, env: 0.75, top: '#070822', mid: '#1c1244', hor: '#5a2a64', fog: '#2c1a44', fogSun: '#3a2252', fogD: 0.0015, cloud: 0.2, cloudC: '#4a2f6e', cloudS: '#120c2a', expo: 1.2, ridge: '#170f34', fuji: 0, fujiAz: 0, night: 1, bloom: 0.85,
+    ground: ['#3a4a3c', '#44543e', '#4c4a44'], rock: '#4c4858', asphalt: '#4a4a52', shoulder: '#5c5860', wall: 'neon', center: 'dash', lamp: [1.35, 1.0, 1.25, 0.95, 1.5, 18] },
+  keikoku: { sun: [-0.62, 0.40, 0.38], sunC: '#ffd09a', sunI: 4.3, hemiS: '#b8cdec', hemiG: '#b8714a', hemiI: 1.2, env: 0.7, top: '#1f5cb0', mid: '#7fb0dc', hor: '#f6dcb8', fog: '#e6bd96', fogSun: '#ffdca4', fogD: 0.0014, cloud: 0.14, cloudC: '#fff2e2', cloudS: '#c4b0a8', expo: 0.92, ridge: '#b87858', fuji: 0, fujiAz: 0, bloom: 0.35,
+    ground: ['#b57a52', '#a56a46', '#c69468'], rock: '#a0603e', strata: 1, asphalt: '#5a5452', grav: '#b08058', shoulder: '#ae7a54', wall: 'bank', center: 'yellow' },
+  tsuki: { sun: [-0.55, 0.42, -0.5], sunC: '#fffaf0', sunI: 5.2, hemiS: '#4a5a78', hemiG: '#3a3a3c', hemiI: 0.9, env: 0.45, top: '#000003', mid: '#010208', hor: '#04060e', fog: '#05070d', fogSun: '#0a0b10', fogD: 0.00022, cloud: -3, cloudC: '#000000', cloudS: '#000000', expo: 1.0, ridge: '#3f4146', fuji: 0, fujiAz: 0, night: 1, bloom: 0.45,
+    ground: ['#8c8c8e', '#7e7f82', '#9a9a9a'], sand: 1, space: 1, rock: '#6c6d70', asphalt: '#77787a', grav: '#8e8e90', shoulder: '#848587', wall: 'berm', center: 'none' },
 };
 /* 時刻と天気。もとの光を差し替えて、同じ道の別の顔をつくる */
 function themeFor(def) {
-  const th = THEMES[def.theme], c = def.cond; if (!c || c === 'std' || !COND[c]) return th;
+  const th = THEMES[def.theme], c = def.fix ? 'std' : def.cond; if (!c || c === 'std' || !COND[c]) return th;
   if (c === 'eve' && !th.night) return { ...th, sun: [-0.72, 0.2, -0.42], sunC: '#ffb070', sunI: 3.9, hemiS: '#a8acd0', hemiG: th.hemiG, hemiI: 1.35, env: 0.8, top: '#334f92', mid: '#ab8fa4', hor: '#ffc48c', fog: '#cfa694', fogSun: '#ffc074', fogD: th.fogD * 1.15, cloud: 0.36, cloudC: '#ffc4a0', cloudS: '#8a8098', expo: 1.02, ridge: '#74687e', bloom: 0.5 };
   if (c === 'night' && !th.night) return { ...th, sun: [0.42, 0.55, -0.5], sunC: '#b6c6ff', sunI: 0.85, hemiS: '#5c6c9c', hemiG: '#34343c', hemiI: th.wall === 'snow' ? 0.8 : 1.35, env: 0.6, top: '#050916', mid: '#101935', hor: '#29304e', fog: '#161c30', fogSun: '#1e2640', fogD: th.fogD * 1.1, cloud: 0.2, cloudC: '#2a2f4a', cloudS: '#0c0f20', expo: 1.25, ridge: '#0e1326', fuji: 0, night: 1, bloom: 0.65 };
   if (c === 'rain') return th.night ? { ...th, wet: 1, wx: 'rain', fogD: th.fogD * 1.35 } : { ...th, sunC: '#dfe6ee', sunI: 0.7, hemiS: '#c4ced8', hemiG: '#7c7c72', hemiI: 2.1, env: 1.0, top: '#66727f', mid: '#8a96a1', hor: '#a9b3ba', fog: '#9ba6ad', fogSun: '#a6b0b6', fogD: th.fogD * 1.8 + 0.0006, cloud: 0.62, cloudC: '#aeb7bf', cloudS: '#626b77', expo: 0.95, ridge: '#6e7a84', fuji: 0, wet: 1, wx: 'rain', bloom: 0.3 };
@@ -61,9 +73,9 @@ function skyMaterial(th, steps = 24, size = 1024) {
   const c = k => COL(th[k]);
   return new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
-    uniforms: { top: { value: c('top') }, mid: { value: c('mid') }, hor: { value: c('hor') }, fogC: { value: c('fog') }, fogS: { value: c('fogSun') }, sunC: { value: c('sunC') }, sun: { value: new V3(...th.sun).normalize() }, cc: { value: c('cloudC') }, cs: { value: c('cloudS') }, rid: { value: c('ridge') }, cloud: { value: th.cloud }, fuji: { value: th.fuji }, faz: { value: th.fujiAz }, night: { value: th.night || 0 }, city: { value: th.city || 0 }, px: { value: 1.7 / size } }, defines: { STEPS: steps },
+    uniforms: { top: { value: c('top') }, mid: { value: c('mid') }, hor: { value: c('hor') }, fogC: { value: c('fog') }, fogS: { value: c('fogSun') }, sunC: { value: c('sunC') }, sun: { value: new V3(...th.sun).normalize() }, cc: { value: c('cloudC') }, cs: { value: c('cloudS') }, rid: { value: c('ridge') }, cloud: { value: th.cloud }, fuji: { value: th.fuji }, faz: { value: th.fujiAz }, night: { value: th.night || 0 }, city: { value: th.city || 0 }, rh: { value: th.rh ?? 1 }, px: { value: 1.7 / size } }, defines: th.space ? { STEPS: 1, SPACE: 1 } : { STEPS: steps },
     vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 d;uniform vec3 top,mid,hor,fogC,fogS,sunC,sun,cc,cs,rid;uniform float cloud,fuji,faz,night,city,px;${GLSL_NOISE}
+    fragmentShader: `varying vec3 d;uniform vec3 top,mid,hor,fogC,fogS,sunC,sun,cc,cs,rid;uniform float cloud,fuji,faz,night,city,px,rh;${GLSL_NOISE}
     float h31(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
     float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
     float den(vec3 p,int o){float hy=clamp((p.y-1.)/.62,0.,1.);float cv=smoothstep(.30,.72,vn(p.xz*.33+4.))*.5+cloud*.62;float a=.5,s=0.;vec3 q=p*1.55;for(int i=0;i<5;i++){if(i>=o)break;s+=a*n3(q);q=q*2.13+vec3(1.7,9.2,3.1);a*=.5;}s/=1.-pow(.5,float(o));
@@ -71,6 +83,17 @@ function skyMaterial(th, steps = 24, size = 1024) {
     vec4 cloudMarch(vec3 v){float ds=.62/float(STEPS)/v.y;float t=1./v.y+ds*h21(v.xz*931.);float T=1.;vec3 C=vec3(0.);float sd=dot(v,sun);float hg=.55+.9*pow(max(sd,0.),7.)+.25*pow(max(-sd,0.),2.);
       for(int i=0;i<STEPS;i++){vec3 p=v*t;float d=den(p,5);if(d>.01){float o=0.;for(int k=1;k<4;k++)o+=den(p+sun*(.05*float(k*k)),3)*.05*float(k*2-1);float li=exp(-o*9.)*.92+exp(-o*2.2)*.24;float pw=1.-exp(-d*3.5);float hy=(p.y-1.)/.62;vec3 amb=mix(cs*.78,mix(cs,cc,.55),hy);vec3 c=amb*.62+cc*sunC*li*hg*mix(.75,1.,pw)*(1.-night*.8);float a=1.-exp(-d*ds*30.*v.y*1.35);C+=T*a*c;T*=1.-a;if(T<.02)break;}t+=ds;}return vec4(C,1.-T);}
     float rg(float az,float f){vec2 q=vec2(cos(az),sin(az))*(3.+f*2.3)+f*7.;float a=.5,s=0.;for(int i=0;i<7;i++){float n=vn(q);s+=a*(i<3?n:1.-abs(n*2.-1.));q=q*2.07+vec2(17.1,9.7);a*=.47;}return s;}
+    #ifdef SPACE
+    void main(){vec3 v=normalize(d);float sd=dot(v,sun);vec3 col=vec3(.0006,.0008,.0018);vec3 a=abs(v);vec2 g=a.y>max(a.x,a.z)?v.xz/a.y:a.x>a.z?v.yz/a.x:v.xy/a.z;float f=a.y>max(a.x,a.z)?1.:a.x>a.z?2.:3.;
+      for(int i=0;i<2;i++){vec2 q=g*(i==0?70.:150.)+f*31.;vec2 c=floor(q),p=fract(q)-.5;float h=h21(c+float(i)*9.);if(h>.93){vec2 o=(vec2(h21(c+3.),h21(c+5.))-.5)*.6;float b=pow(fract(h*91.7),3.);col+=mix(vec3(.75,.85,1.),vec3(1.,.85,.65),h21(c+8.))*smoothstep(.11,.0,length(p-o))*(.2+2.6*b);}}
+      float mw=exp(-pow(dot(v,normalize(vec3(.35,.55,-.75)))*3.4,2.));col+=vec3(.05,.055,.075)*mw*(.35+.9*fb(g*4.+f*5.));
+      col+=sunC*(smoothstep(.99955,.99972,sd)*40.+pow(max(sd,0.),1400.)*5.+pow(max(sd,0.),160.)*.35);
+      vec3 E=normalize(vec3(.46,.29,.82));float ce=dot(v,E),R=.15;float r=acos(clamp(ce,-1.,1.))/R;
+      if(r<1.){vec3 X=normalize(cross(vec3(0.,1.,0.),E)),Y=cross(E,X);vec2 u=vec2(dot(v,X),dot(v,Y))/sin(R);float z=sqrt(max(0.,1.-dot(u,u)));vec3 n=normalize(X*u.x+Y*u.y-E*z);vec2 m=vec2(atan(u.x,z)*1.5+.6,asin(clamp(u.y,-1.,1.))*1.9);
+        float ld=smoothstep(.50,.57,fb(m*1.9+4.));vec3 c=mix(vec3(.015,.09,.30),mix(vec3(.08,.22,.07),vec3(.42,.32,.16),vn(m*4.)),ld);float cl=smoothstep(.46,.72,fb(m*vec2(2.6,4.2)+fb(m*3.)*1.6));c=mix(c,vec3(.92),cl*.9);c=mix(c,vec3(.9,.95,1.),smoothstep(1.25,1.5,abs(m.y)));float l=clamp(dot(n,sun)*1.15+.12,0.,1.);c*=l*1.5+.015;float rim=pow(1.-z,2.6);c+=vec3(.22,.50,1.)*rim*(l*1.2+.05);col=mix(col,c,smoothstep(1.,.985,r));}
+      col+=vec3(.12,.32,.85)*exp(-max(r-1.,0.)*16.)*step(1.,r)*.55;
+      gl_FragColor=vec4(col,1.);}
+    #else
     void main(){vec3 v=normalize(d);float y=v.y;float sd=max(dot(v,sun),0.);
       vec3 col=mix(hor,mid,smoothstep(0.,.22,y));col=mix(col,top,smoothstep(.12,.75,y));
       col+=sunC*(pow(sd,6.)*.14+pow(sd,48.)*.32)*(1.-night*.85);
@@ -83,12 +106,13 @@ function skyMaterial(th, steps = 24, size = 1024) {
       if(fuji>.0){float da=az-faz;da=mod(da+3.14159,6.28318)-3.14159;float a=abs(da)/.40;float hh=.165*fuji*(1.-pow(clamp(a,0.,1.),.52));hh=min(hh,.118*fuji+.0035*vn(vec2(da*120.,2.)));hh+=.0022*fb(vec2(da*60.,0.));
         float k=smoothstep(hh+px,hh-px,y)*step(a,1.);if(k>0.){float rid1=vn(vec2(da*46.+sign(da)*y*70.,y*16.)),rid2=vn(vec2(da*150.+sign(da)*y*190.,y*30.));float gul=rid1*.65+rid2*.35;float line=.058*fuji+.045*(gul-.45);float side=smoothstep(-.09,.09,da*sign(sun.x+.001)+(gul-.5)*.10);
           vec3 sn=mix(cs*.80,mix(cc,vec3(1.),.5)*1.02,side*.85+gul*.2),rk=mix(rid*.55,rid*.88,side*.7+gul*.35);vec3 mt=mix(rk,sn,smoothstep(line-.006,line+.010,y));col=mix(col,mix(mt,fg,(1.-smoothstep(-.01,.115,y))*.72+.16),k);}}
-      for(int i=0;i<3;i++){float f=float(i);float n=rg(az,f),n2=rg(az+.006*sign(sun.x*cos(az)-sun.z*sin(az)+.0001),f);float r=(.082-.021*f)*(.28+1.15*n)*(1.-city*.75);float k=smoothstep(r+px,r-px,y);
+      for(int i=0;i<3;i++){float f=float(i);float n=rg(az,f),n2=rg(az+.006*sign(sun.x*cos(az)-sun.z*sin(az)+.0001),f);float r=(.082-.021*f)*(.28+1.15*n)*(1.-city*.75)*rh;float k=smoothstep(r+px,r-px,y);
         if(k>0.){float dp=(r-y);float sh=clamp(.5+(n-n2)*16.,0.,1.);float tx=fb(vec2(az*(90.+f*60.),y*(260.+f*120.)+f*5.));float rv=smoothstep(.35,.65,vn(vec2(az*38.+dp*60.*(tx-.3),dp*42.+f*3.)));sh=mix(sh,rv,.45);vec3 m=mix(rid,rid*.62,f/2.)*(.62+.62*sh)*(.86+.28*tx);col=mix(col,mix(m,fg,clamp(.60-.17*f+smoothstep(.03,.0,y)*.25,0.,1.)),k);}}
       if(city>.5){for(int i=0;i<2;i++){float f=float(i);float w=150.-f*60.;float b=floor(az*w);float r=(.035+.075*h21(vec2(b,f+2.))*h21(vec2(b,9.)))*(1.+f*.5);
         if(y<r){vec2 g=vec2(fract(az*w)*6.,y*(420.-f*140.));float on=step(.62,h21(floor(g)+b*13.7+f));vec3 wc=mix(vec3(1.,.78,.45),vec3(.6,.8,1.),step(.6,h21(vec2(b,1.))));col=mix(vec3(.03,.034,.07),vec3(.09,.08,.15),1.-y/r)+wc*on*(.28+f*.3)*step(.004,y);}}}
       col=mix(col,mix(fogC,fogS,pow(sd,5.)*.8),1.-smoothstep(-.03,.02,y));
-      gl_FragColor=vec4(col,1.);}`,
+      gl_FragColor=vec4(col,1.);}
+    #endif`,
   });
 }
 

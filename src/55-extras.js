@@ -1,23 +1,23 @@
 // ───────── コースごとの見どころ ─────────
 function worldExtras(w) {
-  const { T, def, th, Q, N, W, rng, group, add, inst, chunked, at, wOf, near, height, plane, matVC, matVC2, glows, refl, upd, night, dark, snow, shore, x0, x1, z0, z1, F, pads, inPad, ppl } = w, em = dark ? 0.95 : 0.15;
+  const { T, def, th, Q, N, W, G2, rng, group, add, inst, chunked, at, wOf, near, height, plane, matVC, matVC2, glows, refl, upd, night, dark, snow, shore, x0, x1, z0, z1, F, pads, inPad, ppl } = w, em = dark ? 0.95 : 0.15;
   const free = (x, z, r) => near(x, z).d > W + r;
   const place = (mesh, x, y, z, ry = 0, s = 1) => { mesh.position.set(x, y, z); mesh.rotation.y = ry; mesh.scale.setScalar(s); mesh.traverse(o => { if (o.isMesh) o.castShadow = true; }); group.add(mesh); return mesh; };
   // 道路脇の開けた場所を探す
-  const spot = (frac, off, r) => { for (let k = 0; k < 60; k++) { const i = mod(Math.round((frac + k * 0.011) * N), N), s = k % 2 ? 1 : -1, d = (W + off) * s, x = T.x[i] + T.nx[i] * d, z = T.z[i] + T.nz[i] * d; if (T.tunnel[i] || !free(x, z, r)) continue; const y = height(x, z); if ((shore && y < 2.5) || inPad(x, z) || (F && !F.clear(x, z, r * 0.8))) continue; pads.push([x, z, (r + 2) ** 2]); if (F) F.solid(x, z, r * 0.7, y, 6); return { x, y, z, i, s, face: Math.atan2(T.x[i] - x, T.z[i] - z) }; } return null; };
+  const spot = (frac, off, r) => { for (let k = 0; k < 60; k++) { const i = mod(Math.round((frac + k * 0.011) * N), N), s = k % 2 ? 1 : -1, d = (W + off) * s, x = T.x[i] + T.nx[i] * d, z = T.z[i] + T.nz[i] * d; if (T.tunnel[i] || !free(x, z, r)) continue; const y = height(x, z); if (((shore || G2.bridge) && y < 2.5) || inPad(x, z) || (th.strata && w.steep(x, z, y)) || (F && !F.clear(x, z, r * 0.8))) continue; pads.push([x, z, (r + 2) ** 2]); if (F) F.solid(x, z, r * 0.7, y, 6); return { x, y, z, i, s, face: Math.atan2(T.x[i] - x, T.z[i] - z) }; } return null; };
 
   // 案内標識(全コース共通・青看板)
-  const guides = { coast: [['潮見岬', '灯台入口'], ['港町', '次の信号右']], sakura: [['城下町', '桜坂'], ['第一コーナー', 'この先']], maple: [['楓峠 頂上', '標高 70 m'], ['九十九折り', '急カーブ連続']], yuki: [['白峰高原', '路面凍結注意'], ['スキー場', '3 km']], wangan: [['有明', '臨海副都心'], ['大井', '羽田方面']], mori: [['霧ヶ森', '落石注意'], ['林道 分岐', '水たまり注意']], tanada: [['千枚田', '農耕車優先'], ['道の駅', '1 km']], sakyu: [['鳴神砂丘', '砂の吹きだまり'], ['馬の背', 'この先 視界なし']], kazan: [['火ノ岳 火口', '火山ガス注意'], ['降灰区間', 'スリップ注意']], oval: [['雷鳥スピードウェイ', '観客席 入口'], ['第一ターン', '高速走行']], minato: [['灯火の港', '花火大会 会場'], ['旧街道', '歩行者注意']] }[def.theme];
+  const guides = { coast: [['潮見岬', '灯台入口'], ['港町', '次の信号右']], sakura: [['城下町', '桜坂'], ['第一コーナー', 'この先']], maple: [['楓峠 頂上', '標高 70 m'], ['九十九折り', '急カーブ連続']], yuki: [['白峰高原', '路面凍結注意'], ['スキー場', '3 km']], wangan: [['有明', '臨海副都心'], ['大井', '羽田方面']], mori: [['霧ヶ森', '落石注意'], ['林道 分岐', '水たまり注意']], tanada: [['千枚田', '農耕車優先'], ['道の駅', '1 km']], sakyu: [['鳴神砂丘', '砂の吹きだまり'], ['馬の背', 'この先 視界なし']], kazan: [['火ノ岳 火口', '火山ガス注意'], ['降灰区間', 'スリップ注意']], oval: [['雷鳥スピードウェイ', '観客席 入口'], ['第一ターン', '高速走行']], minato: [['灯火の港', '花火大会 会場'], ['旧街道', '歩行者注意']], kuko: [['国際線ターミナル', '出発'], ['整備地区', '航空機 横断注意']], shima: [['珊瑚大橋', '横風注意'], ['白浜', '海水浴場']], take: [['翠竹寺', '千本鳥居'], ['竹の小径', '道幅減少']], koen: [['観覧車のりば', 'この先'], ['大回転コースター', '頭上注意']], keikoku: [['赤岩大峡谷', '落石注意'], ['展望台', '2 km']], tsuki: [['静かの海', '重力 0.4 倍'], ['月面基地', '地球まで 38 万 km']] }[def.theme];
   [0.18, 0.52, 0.82].forEach((f, n) => {
     let i = Math.round(f * N); while (T.tunnel[i % N] || Math.abs(T.k[i % N]) > 0.006) { i++; if (i > f * N + 200) return; } i %= N;
-    const [a, b] = guides[n % guides.length], g = new Geo(), over = night || (n === 1 && !['mori', 'sakyu', 'tanada'].includes(def.theme)), G2 = new THREE.Group();
+    const [a, b] = guides[n % guides.length], g = new Geo(), over = night || (n === 1 && !['mori', 'sakyu', 'tanada', 'take', 'shima', 'tsuki', 'keikoku'].includes(def.theme)), G2 = new THREE.Group();
     if (over) { const hw = W + 0.5; g.cyl(0.17, 0.2, 7, -hw, 3.5, 0, '#9aa1a8', 8).cyl(0.17, 0.2, 7, hw, 3.5, 0, '#9aa1a8', 8); for (const y of [6.2, 7]) g.cyl(0.09, 0.09, hw * 2, 0, y, 0, '#9aa1a8', 6, 0, Math.PI / 2); for (const [q, x] of [[a, -W * 0.46], [b, W * 0.46]]) { const m = signBoard(q, 5.4, 2, { bg: night ? '#0a6b46' : '#0b50b0', border: true, emis: em, sub: night ? '出口 500 m' : null }); m.position.set(-x, 6.6, -0.16); m.rotation.y = Math.PI; G2.add(m); } }
     else { const d = -(W + 2.2); g.cyl(0.1, 0.12, 4.6, 0, 2.0, 0.1, '#c9ccd0', 8); const m = signBoard(a, 4, 1.7, { border: true, shield: def.no, emis: em, sub: b }); m.position.set(0, 4.1, 0); m.rotation.y = Math.PI; G2.add(m); G2.userData.d = d; }
     G2.add(new THREE.Mesh(g.build(), matVC)); const d = G2.userData.d || 0; place(G2, T.x[i] + T.nx[i] * d, plane(i, d), T.z[i] + T.nz[i] * d, T.psi[i]);
   });
 
   // 観客・スタンド(スタート付近)
-  if (!night) {
+  if (!night && def.theme !== 'tsuki') {
     const pal = ['#d8232a', '#0b50b0', '#ffc400', '#f4f4f4', '#2f3338', '#e88aa8', '#4a90c2'].map(COL), stand = def.theme === 'sakura' ? 3 : def.theme === 'oval' ? 9 : 1, G2 = new Geo();
     for (let k = 0; k < stand; k++) for (const s of def.theme === 'sakura' ? [1, -1] : def.theme === 'oval' ? [w.outS] : [1]) {
       const i = mod(def.theme === 'oval' ? Math.round((k - 4.4) * 17.2 * 2 / T.ds) : 8 + k * 17 - 18, N), off = W + 5 + (def.theme === 'oval' ? 3 : 0), x = T.x[i] + T.nx[i] * off * s, z = T.z[i] + T.nz[i] * off * s; if (!free(x, z, 3) || inPad(x, z)) continue; if (F) for (let u = -13; u <= 13; u += 6.5) F.solid(x + T.tx[i] * u + T.nx[i] * s * 3, z + T.tz[i] * u + T.nz[i] * s * 3, 3.4, T.y[i], 7);
@@ -46,7 +46,7 @@ function worldExtras(w) {
       vec3 deep=mix(vec3(.004,.105,.17),vec3(.02,.33,.38),smoothstep(.35,.75,vn(p*.006+3.)))*dk;vec3 c=mix(deep,sky,clamp(f,0.,1.));
       float sp=pow(max(dot(r,sun),0.),260.)*9.+pow(max(dot(r,sun),0.),30.)*.22;c+=sc*sp;float foam=smoothstep(.72,.8,vn(p*.09+vec2(t*.12,0.))*vn(p*.5+t*.2)*1.7);c=mix(c,vec3(.9,.96,1.)*(.25+.75*dk),foam*.55*k);
       c=mix(c,fogC,1.-exp(-d*.00062));gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
-    const s = add(g, m); s.rotation.x = -Math.PI / 2; s.position.set(x0 - 1200, 0.15, (z0 + z1) / 2); upd.push((d, t) => (m.uniforms.t.value = t));
+    const s = add(g, m); s.rotation.x = -Math.PI / 2; s.position.set(x0 - 1200 - (def.theme === 'kuko' ? 150 : 0), 0.15, (z0 + z1) / 2); upd.push((d, t) => (m.uniforms.t.value = t));
     // 灯台
     const lz = lerp(z0, z1, 0.3), lx = shore(lz) - 34, L = new Geo(); for (let k = 0; k < 6; k++) L.cyl(2.5 - k * 0.22, 2.7 - k * 0.22, 4, 0, 2 + k * 4, 0, k % 2 ? '#d8232a' : '#f6f6f2', 18); L.cyl(2.2, 2.2, 0.4, 0, 24.2, 0, '#2d3238', 18).cyl(1.1, 1.1, 2.4, 0, 25.6, 0, '#fff3c4', 12).cyl(0.1, 1.6, 1.6, 0, 27.6, 0, '#d8232a', 14); L.add(new THREE.IcosahedronGeometry(11, 2), mat4(0, -4, 0, 0, 1, 0.55, 1.2), '#8d8168');
     place(new THREE.Mesh(L.build(), matVC), lx, 2.5, lz);
