@@ -9,7 +9,7 @@ class Input {
   read(dt, opt, out, V) {
     const K = this.k, r = (K.ArrowRight || K.KeyD || this.btn.r ? 1 : 0) - (K.ArrowLeft || K.KeyA || this.btn.l ? 1 : 0);
     this.kb = r ? clamp(this.kb + r * dt * (r * this.kb < 0 ? 9 : 4.2 - Math.min(1.6, V * 0.022)), -1, 1) : damp(this.kb, 0, 12, dt); if (Math.abs(this.kb) < 0.01) this.kb = 0;
-    let st = this.kb + this.steerT + (opt.ctl === 'tilt' ? this.tilt.steer(opt) : 0), gas = K.ArrowUp || K.KeyW || this.gasT ? 1 : 0, brk = K.ArrowDown || K.KeyS || this.brkT ? 1 : 0, bst = K.ShiftLeft || K.ShiftRight || K.KeyX || this.bstT, hand = !!K.Space;
+    let st = this.kb + this.steerT + (opt.ctl === 'tilt' ? this.tilt.steer(opt) : 0), gas = K.ArrowUp || K.KeyW || this.gasT ? 1 : 0, brk = K.ArrowDown || K.KeyS || this.brkT ? 1 : 0, bst = K.ShiftLeft || K.ShiftRight || K.KeyX || this.bstT || this.bstL, hand = !!K.Space; this.bstL = false; // 短く叩いたときも、1こまは押したことにする
     const gp = navigator.getGamepads?.()?.[0]; if (gp?.connected) { const x = gp.axes[0] || 0; if (Math.abs(x) > 0.08) st += Math.sign(x) * Math.pow((Math.abs(x) - 0.08) / 0.92, 1.4); gas = Math.max(gas, gp.buttons[7]?.value || 0, gp.buttons[0]?.pressed ? 1 : 0); brk = Math.max(brk, gp.buttons[6]?.value || 0); bst = bst || gp.buttons[2]?.pressed || gp.buttons[5]?.pressed; hand = hand || gp.buttons[1]?.pressed; }
     out.steer = clamp(st, -1, 1); out.brk = brk; out.thr = opt.accel ? (brk > 0.3 && !hand ? 0 : 1) : gas; out.boost = !!bst; out.hand = hand; const it = !!(K.KeyE || K.Enter || gp?.connected && gp.buttons[3]?.pressed); if (it && !this.itP) out.item = true; this.itP = it; return out;
   }

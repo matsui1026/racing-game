@@ -190,7 +190,7 @@ const ui = {
     const pick = (x, y) => { if (opt.ctl === 'tilt') return pickT(x, y); let b = 'brk', d = 1e9; for (const k of opt.accel ? ['brk', 'bst'] : ['brk', 'bst', 'gas']) { const q = this.el[k].getBoundingClientRect(), z = Math.hypot(x - q.left - q.width / 2, y - q.top - q.height / 2) / (k === 'brk' ? 1.25 : 1); if (z < d) { d = z; b = k; } } return d < 150 ? b : null; };
     const pedals = () => { // 両方を押しているときは、あとから押したほうを効かせる
       let b = 0, t = 0, g = false; for (const q of F.values()) if (q.k === 'brk') b = Math.max(b, q.n); else if (q.k === 'bst') t = Math.max(t, q.n); else if (q.k === 'gas') g = true;
-      I.brkT = b > t; I.bstT = t > b; I.gasT = g; this.el.brk.classList.toggle('dn', I.brkT); this.el.bst.classList.toggle('dn', I.bstT); this.el.gas.classList.toggle('dn', g);
+      I.brkT = b > t; if (t > b && !I.bstT) I.bstL = true; I.bstT = t > b; I.gasT = g; this.el.brk.classList.toggle('dn', I.brkT); this.el.bst.classList.toggle('dn', I.bstT); this.el.gas.classList.toggle('dn', g);
     };
     const sync = list => {
       const live = new Set(list.map(q => q.id)); for (const id of [...F.keys()]) if (!live.has(id)) F.delete(id); if (this.sid != null && !F.has(this.sid)) steerOff();
