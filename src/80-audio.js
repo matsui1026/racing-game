@@ -127,6 +127,12 @@ class GameAudio {
       case 'shutter': this.burst('highpass', 3200, 0.035, 0.5); this.burst('bandpass', 1500, 0.06, 0.45, 0.07); break;
       case 'drift': [988, 1319].forEach((f, i) => T1(f, 0.1, 0.1, 'triangle', i * 0.06)); break;
       case 'rewind': T1(1400, 0.5, 0.1, 'sawtooth', 0, this.sfx, 180); break;
+      case 'siren': [[0, 640, 930], [0.75, 930, 640]].forEach(([w, a, b]) => T1(a, 0.8, 0.05 * p, 'sawtooth', w, this.sfx, b)); break;
+      case 'beat': T1(62, 0.12, 0.5 * p, 'sine', 0, this.sfx, 40); T1(58, 0.12, 0.34 * p, 'sine', 0.17, this.sfx, 38); break;
+      case 'thunder': this.burst('highpass', 2400, 0.09, 0.7); this.burst('lowpass', 420, 1.1, 0.9, 0.05); this.burst('lowpass', 120, 1.6, 0.8, 0.12); break;
+      case 'spin': T1(900, 0.7, 0.1, 'sawtooth', 0, this.sfx, 260); this.burst('bandpass', 1700, 0.6, 0.4, 0, this.sfx, 2); break;
+      case 'pin': this.burst('bandpass', 1150, 0.09, 0.9 * p, 0, this.sfx, 3); T1(430, 0.1, 0.25 * p, 'triangle', 0, this.sfx, 250); T1(1250, 0.05, 0.12 * p, 'sine'); break;
+      case 'pop': this.burst('highpass', 900, 0.05, 0.8); T1([700, 1050, 1400][p], 0.09, 0.16, 'triangle', 0.02); if (p) T1([700, 1575, 2100][p], 0.12, 0.13, 'triangle', 0.09); break;
       case 'coin': T1(1568, 0.05, 0.05, 'triangle'); break;
       case 'star': T1(1046 * p, 0.3, 0.14, 'triangle'); T1(1568 * p, 0.3, 0.09, 'triangle', 0.03); break;
       case 'win': [[523, 0], [659, 0.12], [784, 0.24], [1046, 0.36], [784, 0.52], [1046, 0.64]].forEach(([f, w], i) => { T1(f, i === 5 ? 0.9 : 0.15, 0.15, 'square', w); T1(f * 1.5, i === 5 ? 0.9 : 0.15, 0.08, 'triangle', w); }); break;

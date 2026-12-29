@@ -353,7 +353,8 @@ class CarVisual {
     const pg = c.air ? 0 : T.grade[i], bk = c.air ? 0 : T.bank[i]; // 進行方向の勾配+横傾斜
     if (T.free) { this.gp = damp(this.gp ?? 0, c.air ? clamp((c.vyUp || 0) / Math.max(9, c.vx), -0.5, 0.45) * 0.8 : c.sf || 0, c.air ? 3 : 16, dt); this.gr = damp(this.gr ?? 0, c.air ? 0 : c.sr || 0, c.air ? 1.5 : 14, dt); }
     else { this.gp = damp(this.gp ?? pg, pg * cr - bk * sr, 14, dt); this.gr = damp(this.gr ?? bk, bk * cr + pg * sr, 14, dt); }
-    r.position.set(c.x, c.y, c.z); r.rotation.set(-Math.atan(this.gp), c.psi, -Math.atan(this.gr), 'YXZ');
+    r.position.set(c.x, c.y, c.z); r.rotation.set(-Math.atan(this.gp), c.spin > 0 ? c.psi + (1 - (c.spin / ITEM.SPIN) ** 1.6) * TAU * 2 : c.psi, -Math.atan(this.gr), 'YXZ');
+    { const z = c.sz || 1, k = (this.zs = c.zap > 0 || (this.zs ?? 1) < 0.999 ? damp(this.zs ?? 1, c.zap > 0 ? 0.42 : 1, 9, dt) : 1), s = z * k, q = c.sq || 0; if (s !== 1 || q || this.sz1) { r.scale.set(s * (1 + q * 0.2), s * (1 - q * 0.26 + Math.sin(q * 9) * 0.1 * q), s * (1 + q * 0.2)); this.sz1 = s !== 1 || q > 0; } }
     { const sw = this.G.B.sway || 1; this.body.rotation.set(c.pitch * Math.min(sw, 1.5), 0, -c.roll * sw); } this.body.position.y = -this.low + 0.012 * Math.sin(c.wheelA * 0.7) * clamp(c.vx / 60, 0, 1);
     const st = c.drift ? clamp(-c.beta * 0.9, -0.6, 0.6) : -c.st * clamp(5 / Math.max(5, c.vx * 0.5), 0.14, 0.5);
     this.sa = damp(this.sa || 0, st, 18, dt);

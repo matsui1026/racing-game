@@ -53,7 +53,7 @@ function surfaceY(T, i, x, z) {
 /* ctrl: {steer:-1..1(右+), thr:0..1, brk:0..1, boost:bool, hand:bool} */
 function stepCar(c, T, ctrl, dt) {
   const sp = c.spec, i = c.idx;
-  const V = Math.hypot(c.vx, c.vy), off = Math.abs(c.d) > T.hw + 0.4;
+  const V = Math.hypot(c.vx, c.vy), off = Math.abs(c.d) > T.hw + 0.4 && !(T.free?.pave && T.free.paved(c.x, c.z));
   c.off = off;
   const F = T.free, S = SURF[off ? (F ? F.surf : T.surf[i]) : T.surf[i]], loose = S.loose || (F && off ? 1 : 0);
   const surf = F && off ? F.mu * (sp.drive === '4WD' || sp.drive === 'FF' ? 1.05 : 1) * (c.water ? 0.7 : 1) : muAt(T, i, sp.drive) * (off ? (loose ? 0.9 : 0.8) : 1);
@@ -72,7 +72,7 @@ function stepCar(c, T, ctrl, dt) {
   const gearV = g => GEARS[g] * vm;
   let rr = Math.abs(c.vx) / gearV(c.gear);
   if (c.shiftT <= 0) {
-    if (rr > 0.97 && c.gear < top) { c.gear++; c.shiftT = sh; }
+    if (c.man ? c.up && c.gear < top : rr > 0.97 && c.gear < top) { c.gear++; c.shiftT = sh; c.up = false; }
     else if (c.gear > 0 && Math.abs(c.vx) / gearV(c.gear - 1) < 0.72 - (thr > 0.5 ? 0 : 0.1)) { c.gear--; c.shiftT = sh * 0.6; }
     rr = Math.abs(c.vx) / gearV(c.gear);
   }
@@ -88,6 +88,7 @@ function stepCar(c, T, ctrl, dt) {
   aEng = Math.min(aEng, tract);
   let vEff = vm;
   if (c.boosting) { aEng += 6.2 * Math.min(1, A / 9); vEff *= 1.13; }
+  if (c.turbo > 0) { aEng += 9 * Math.min(1, A / 9); vEff *= 1.3; } if (c.zap > 0) { aEng *= 0.4; vEff *= 0.6; } if (c.kick > 0) { c.kick -= dt; aEng += 3.4; } // 道具と、変速の決まりぐあい
   if (c.draft > 0) vEff *= 1 + 0.05 * c.draft;
   const rough = sp.rough ?? 1, drag = (sp.power / sp.mass) * 1.0 / (vEff * vEff * vEff) * V * V * (1 - 0.35 * c.draft) + 0.25 + S.rr * rough * Math.min(1, V / 8) + (c.water ? 5 * Math.min(1, V / 10) : 0);
   const grade = F ? c.sf || 0 : T.grade[i] * (Math.sin(c.psi) * T.tx[i] + Math.cos(c.psi) * T.tz[i]);
@@ -206,7 +207,7 @@ function trackUpdate(c, T) {
 
 function wallCollide(c, T) {
   const i = c.idx, rel = wrapPi(c.psi - T.psi[i]);
-  const cl = c.spec.b?.cl, ext = cl ? cl[1] - 0.055 + Math.abs(Math.sin(rel)) * cl[0] : 0.92 + Math.abs(Math.sin(rel)) * 1.25;
+  const cl = c.cl || c.spec.b?.cl, ext = cl ? cl[1] - 0.055 + Math.abs(Math.sin(rel)) * cl[0] : 0.92 + Math.abs(Math.sin(rel)) * 1.25;
   const over = c.d > 0 ? c.d + ext - T.wallR[i] : -c.d + ext - T.wallL[i];
   if (over <= 0) return;
   const s = Math.sign(c.d);
@@ -231,13 +232,13 @@ function wallCollide(c, T) {
 const CL0 = [1.15, 0.975], clPts = c => (c[0] > c[1] * 1.25 ? [c[0], 0, -c[0]] : [c[0], -c[0]]); // 当たり判定は、前後に並べた円。長い車は3つ
 function carsCollide(a, b) {
   const dx = b.x - a.x, dz = b.z - a.z;
-  const ca = a.spec.b?.cl || CL0, cb = b.spec.b?.cl || CL0, far = ca[0] + ca[1] + cb[0] + cb[1]; if (dx * dx + dz * dz > far * far || Math.abs(a.y - b.y) > 2) return 0;
+  const ca = a.cl || a.spec.b?.cl || CL0, cb = b.cl || b.spec.b?.cl || CL0, far = ca[0] + ca[1] + cb[0] + cb[1]; if (dx * dx + dz * dz > far * far || Math.abs(a.y - b.y) > 2) return 0;
   let hit = 0;
   const A = [Math.sin(a.psi), Math.cos(a.psi)], B = [Math.sin(b.psi), Math.cos(b.psi)];
   for (const p of clPts(ca)) for (const q of clPts(cb)) {
     const ex = b.x + B[0] * q - a.x - A[0] * p, ez = b.z + B[1] * q - a.z - A[1] * p, dd = Math.hypot(ex, ez), R = ca[1] + cb[1];
     if (dd >= R || dd < 1e-3) continue;
-    const nx = ex / dd, nz = ez / dd, pen = (R - dd) / 2, ma = a.spec.mass, mb = b.spec.mass, wa = mb / (ma + mb), wb = 1 - wa;
+    const nx = ex / dd, nz = ez / dd, pen = (R - dd) / 2, ma = a.ms || a.spec.mass, mb = b.ms || b.spec.mass, wa = mb / (ma + mb), wb = 1 - wa;
     a.x -= nx * pen * wa * 1.2; a.z -= nz * pen * wa * 1.2; b.x += nx * pen * wb * 1.2; b.z += nz * pen * wb * 1.2;
     const av = [A[0] * a.vx - A[1] * a.vy, A[1] * a.vx + A[0] * a.vy], bv = [B[0] * b.vx - B[1] * b.vy, B[1] * b.vx + B[0] * b.vy];
     const rv = (av[0] - bv[0]) * nx + (av[1] - bv[1]) * nz;
@@ -249,7 +250,7 @@ function carsCollide(a, b) {
       av[0] -= nx * j * wa; av[1] -= nz * j * wa; bv[0] += nx * j * wb; bv[1] += nz * j * wb;
       a.vx = A[0] * av[0] + A[1] * av[1]; a.vy = (-A[1] * av[0] + A[0] * av[1]) * 0.7;
       b.vx = B[0] * bv[0] + B[1] * bv[1]; b.vy = (-B[1] * bv[0] + B[0] * bv[1]) * 0.7;
-      if (side) { if (va > 0) a.vx = Math.max(a.vx, va * 0.9985); if (vb > 0) b.vx = Math.max(b.vx, vb * 0.9985); }
+      if (side) { const m = Math.max(va, vb, 0); if (va > 0) a.vx = clamp(a.vx, va * 0.9985, m); if (vb > 0) b.vx = clamp(b.vx, vb * 0.9985, m); } // 押し合いが続いても、速いほうの車より速くはならない
       hit = Math.max(hit, rv);
     }
   }

@@ -61,7 +61,8 @@ function playerAfter(R, c, input, dt) {
 function stepRace(R, input, dt = DT) {
   const { T, cfg, player: P } = R, E = R.events;
   if (R.state === 'grid') return;
-  R.time += dt; if (cfg.mode === 'drive') return stepRoam(R, input, dt); if (cfg.mode === 'rush') return stepRush(R, input, dt); if (cfg.mode === 'school') return stepSchool(R, input, dt);
+  R.time += dt; if (cfg.mode === 'drive') return stepRoam(R, input, dt); if (cfg.mode === 'rush') return stepRush(R, input, dt); if (cfg.mode === 'school') return stepSchool(R, input, dt); if (cfg.mode === 'trick') return stepTrick(R, input, dt); if (cfg.mode === 'flee') return stepFlee(R, input, dt);
+  R.autoP = !!input.auto;
   // スリップストリーム
   for (const c of R.cars) {
     let dr = 0;
@@ -80,8 +81,8 @@ function stepRace(R, input, dt = DT) {
       c.ctrl.tap = 0; aiControl(c, c.ai, T, c.prof, R, dt, c.ctrl); c.ai.skill = s;
     }
     if (c !== P) { c.free = Math.max(0, (c.free || 0) - dt); c.jam = R.time > 3 && carSpeed(c) < 5 ? (c.jam || 0) + dt : 0; if (c.jam > 0.9) { c.free = 2.4; c.jam = 0; } } // 絡んで止まった相手は、少しの間すり抜けさせて流れに戻す
-    const lap0 = c.lap;
-    stepCar(c, T, c.ctrl, dt);
+    const lap0 = c.lap; if (R.fun) funCar(R, c, dt);
+    stepCar(c, T, c.ctrl, dt); if (R.fun?.pon && c.wall === 1 && c.hit > 0.2) { funHop(c, 2.4 + c.hit * 3); c.vy -= c.wallSide * 3; }
     c.lapT += dt; c.top = Math.max(c.top, c.vx);
     if (c === P) playerAfter(R, c, input, dt);
     if (c.lap > lap0 && c.lap > c.maxLap - 1 && !c.done) {
@@ -99,9 +100,10 @@ function stepRace(R, input, dt = DT) {
     const a = R.cars[i], b = R.cars[j];
     if (a.gone || b.gone || a.free > 0 || b.free > 0) continue;
     if (cfg.net && (a.net && b.net || (a.human || b.human) && !cfg.hit || a.lag || b.lag)) continue; const q = a.net ? a : b.net ? b : null, k = q && [q.x, q.z, q.psi, q.vx, q.vy];
-    const h = carsCollide(a, b); if (q) [q.x, q.z, q.psi, q.vx, q.vy] = k; // 相手の車の動きは、相手の端末が決める
+    const h = carsCollide(a, b); if (q) [q.x, q.z, q.psi, q.vx, q.vy] = k; if (h && R.fun) funBump(R, a, b, h); // 相手の車の動きは、相手の端末が決める
     if (h > 1.2 && (a === P || b === P)) { E.push({ t: 'bump', v: h }); P.hit = Math.max(P.hit, Math.min(0.7, h / 12)); }
   }
+  if (R.it) stepItems(R, input, dt);
   // 順位
   R.order.sort((a, b) => (a.done && b.done ? a.place - b.place : a.done ? -1 : b.done ? 1 : (a.out - b.out) || b.prog - a.prog));
   const pos = R.order.indexOf(P) + 1;

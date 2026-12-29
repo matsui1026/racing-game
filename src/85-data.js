@@ -1,6 +1,6 @@
 // ───────── 進行データとセーブ ─────────
 const SAVE_KEY = 'touge-record-v1';
-const DEFAULT_SAVE = () => ({ cr: 3000, cur: 'hayate', cars: { hayate: { up: {}, color: '#e9ebee' } }, stars: {}, best: {}, daily: {}, seen: {}, races: 0, wins: 0, drift: 0, rec: {}, medals: {}, cup: null, cups: 0, mig: 2, name: '', netw: 0, rally: null, rwin: {}, fr: {}, xp: 0, cnt: {}, today: null, seal: {}, lic: {}, rush: {}, chw: {}, own: {}, roads: [],
+const DEFAULT_SAVE = () => ({ cr: 3000, cur: 'hayate', cars: { hayate: { up: {}, color: '#e9ebee' } }, stars: {}, best: {}, daily: {}, seen: {}, races: 0, wins: 0, drift: 0, rec: {}, medals: {}, cup: null, cups: 0, mig: 2, name: '', netw: 0, rally: null, rwin: {}, fr: {}, xp: 0, cnt: {}, today: null, seal: {}, lic: {}, rush: {}, chw: {}, own: {}, roads: [], fun: {}, trk: {}, flee: {}, turn: null,
   opt: { diff: 'easy', ctl: 'slide', accel: true, line: true, q: 'auto', bgm: 0.55, sfx: 0.9, cam: 0, swap: false, sens: 1, vib: true, gear: false, tsens: 1, tinv: false, level: true, vs: 'mix', rule: 'one', note: 'both' } });
 const OLD_PRICE = { mizuki: 9000, kurogane: 16000, raiden: 30000, shiranui: 56000, amatsu: 98000 };
 const Store = {
@@ -10,7 +10,7 @@ const Store = {
 };
 const myCar = (s, id) => (s.cars[id] = s.cars[id] || { up: {}, color: carById(id).color });
 const DIFFS = { easy: { name: 'ビギナー', note: '自動減速とハンドル補助あり', steer: 0.5, brake: 0.8, skill: -0.075, catchup: 0.1, bonus: 1 }, sport: { name: 'スポーツ', note: '補助は控えめ。報酬 1.25 倍', steer: 0.2, brake: 0.3, skill: -0.015, catchup: 0.06, bonus: 1.25 }, pro: { name: 'プロ', note: '補助なし。報酬 1.6 倍', steer: 0, brake: 0, skill: 0.03, catchup: 0.02, bonus: 1.6 } };
-const MODE_NAME = { race: 'レース', duel: '一騎打ち', elim: '最下位脱落', time: 'タイムアタック', drift: 'ドリフト審査', rally: 'ラリー', drive: '自由ドライブ', rush: 'どこまでも', chase: '追走', school: '教習' };
+const MODE_NAME = { race: 'レース', duel: '一騎打ち', elim: '最下位脱落', time: 'タイムアタック', drift: 'ドリフト審査', rally: 'ラリー', drive: '自由ドライブ', rush: 'どこまでも', chase: '追走', school: '教習', trick: '腕だめし', flee: '逃げ切り', fun: '変わり種レース' }, evName = e => funOf(e.fun)?.n || (e.mode === 'trick' ? trickOf(e.trk).n : MODE_NAME[e.mode]);
 const bossOf = id => BOSS[trackOf(id)?.theme] || BOSS.coast, trackBG = id => THEME_BG[trackOf(id)?.theme] || '#0b50b0';
 const BOSS = {
   coast: { name: '三上', title: '潮風の', car: 'mizuki', car2: 'kagerou', color: '#e8762a', a: '観光なら帰りな。この海岸線は、俺の庭だ。', win: '……いい走りだ。桜坂に行け。もっと速い奴がいる。', lose: '潮の匂いを覚えて、また来な。' },
@@ -83,7 +83,7 @@ function makeField(s, e) {
   if (!e.n) return []; if (e.boss) return [{ name: e.boss.name, id: e.bcar, color: e.boss.color, boss: true, ds: 0 }]; if (e.drivers) return e.drivers;
   const r = makeRng((e.lv + 1) * 97 + s.races * 31 + TRACKS.findIndex(t => t.id === e.track) * 7 + (e.rev ? 3 : 0)); for (let i = 0; i < 4; i++) r(); const sh = a => { for (let i = a.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const rule = ruleOf(s, e), pid = pidOf(s, e), k = classIdx(carById(pid)), names = sh(RIVALS.slice()), all = CARS_N.filter(c => c.id !== pid), near = d => sh(all.filter(c => Math.abs(classIdx(c) - k) <= d)); let pool;
-  if (rule === 'one') pool = [carById(pid)]; else if (rule === 'class') { pool = near(0); if (pool.length < e.n) pool = pool.concat(near(0)); } else if (rule === 'handi') pool = near(1); else pool = near(e.free || e.daily ? 2 : 1); // 離れすぎた車どうしは、速さをそろえても走りがかみ合わない
+  if (e.fun) pool = funPool(funOf(e.fun), r); else if (rule === 'one') pool = [carById(pid)]; else if (rule === 'class') { pool = near(0); if (pool.length < e.n) pool = pool.concat(near(0)); } else if (rule === 'handi') pool = near(1); else pool = near(e.free || e.daily ? 2 : 1); // 離れすぎた車どうしは、速さをそろえても走りがかみ合わない
   const my = s.cars[pid]?.color || carById(pid).color, ps = PAINT_SEQ.map(i => PAINTS[i]).filter(c => c !== my), used = {};
   return Array.from({ length: e.n }, (_, i) => { const c = pool[i % pool.length], n = (used[c.id] = (used[c.id] || 0) + 1); const col = rule === 'one' ? ps[i % ps.length] : n > 1 ? ps[(i * 5) % ps.length] : c.color; return { name: names[i], id: c.id, color: col, look: typeof rivalLook === 'function' ? rivalLook(names[i], col) : null, ds: 0.022 - 0.044 * i / Math.max(1, e.n - 1) }; });
 }

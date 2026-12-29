@@ -61,13 +61,14 @@ function terrainGrid(G2, pad, step) {
 /* 自由ドライブの接地・障害物・水面 */
 class FreeGround {
   constructor(T, G2, grid) {
-    const o = OFFROAD[T.def.theme] || { surf: 1, mu: 0.78 }, wet = T.def.cond === 'rain' ? 0.88 : 1; Object.assign(this, { T, G2, grid, surf: o.surf, mu: o.mu * wet, sol: new Map(), pat: new Map(), ramps: [], avoid: [], ev: [], sea: !!G2.shore || T.def.theme === 'shima', gv: T.gv || 1, cliff: T.def.theme === 'keikoku' });
+    const o = OFFROAD[T.def.theme] || { surf: 1, mu: 0.78 }, wet = T.def.cond === 'rain' ? 0.88 : 1; Object.assign(this, { T, G2, grid, surf: o.surf, mu: o.mu * wet, sol: new Map(), pat: new Map(), ramps: [], avoid: [], ev: [], sea: !!G2.shore || T.def.theme === 'shima', gv: T.gv || 1, cliff: T.def.theme === 'keikoku' }); if (T.def.theme === 'kuko') this.pave = [G2.x0 - 123, G2.x0 - 69, G2.z0 - 320, G2.z1 + 320];
     this.b = [grid.ox + 40, grid.ox + grid.nx * grid.step - 40, grid.oz + 40, grid.oz + grid.nz * grid.step - 40];
   }
   static key(x, z) { return Math.floor(x / 12) * 4096 + Math.floor(z / 12); }
   put(m, x, z, r, v) { for (let a = Math.floor((x - r) / 12); a <= Math.floor((x + r) / 12); a++) for (let b = Math.floor((z - r) / 12); b <= Math.floor((z + r) / 12); b++) { const k = a * 4096 + b; (m.get(k) || m.set(k, []).get(k)).push(v); } }
   solid(x, z, r, y, h = 5) { this.put(this.sol, x, z, r + 1.2, { x, z, r, y, h }); }
   patch(p, y, wet) { let cx = 0, cz = 0; let a2 = 0; for (let k = 0; k < 4; k++) { const a = p[k], b = p[(k + 1) % 4]; a2 += a[0] * b[1] - b[0] * a[1]; } if (a2 < 0) p = p.slice().reverse(); for (const q of p) { cx += q[0] / 4; cz += q[1] / 4; } this.put(this.pat, cx, cz, Math.max(...p.map(q => Math.hypot(q[0] - cx, q[1] - cz))), { p, y, wet }); }
+  paved(x, z) { const p = this.pave; return x > p[0] && x < p[1] && z > p[2] && z < p[3]; } // 道の外にある舗装(滑走路)
   clear(x, z, r) { return this.avoid.every(a => (a[0] - x) ** 2 + (a[1] - z) ** 2 > (a[2] + r) ** 2); }
   idx(x, z, old) { const g = this.grid, T = this.T, i = clamp(Math.round((x - g.ox) / g.step), 0, g.nx), j = clamp(Math.round((z - g.oz) / g.step), 0, g.nz), k = g.I[j * (g.nx + 1) + i], a = locate(T, x, z, old), b = k >= 0 ? locate(T, x, z, k) : a, q = n => (x - T.x[n]) ** 2 + (z - T.z[n]) ** 2; return q(b) < q(a) ? b : a; }
   side(i, d) { const { plane, lim, outer, W } = this.G2, T = this.T, s = d < 0 ? -1 : 1, a = Math.abs(d), w = s > 0 ? T.wallR[i] : T.wallL[i]; if (a <= T.hw) return plane(i, d); if (a <= w) return plane(i, d) - 0.03; if (this.G2.bridge?.[i]) return a <= w + 0.6 ? plane(i, d) - 0.03 : -30; const p = plane(i, w * s), e = lim(i, s, w + 1.6); if (a <= e) return p - 0.03 - 0.07 * (a - w) / 1.6; const o = Math.max(e + 0.1, lim(i, s, W + 11)); return lerp(p - 0.1, outer[s][i] - 0.5, clamp((a - e) / (o - e), 0, 1)); }

@@ -3,26 +3,28 @@ Object.assign(Game.prototype, {
   addGate(label, o) { const g = makeGate(this.T, this.th, label, o); this.scene.add(g.root); (this.props = this.props || []).push(g); return g; },
   clearProps() { for (const g of this.props || []) { this.scene.remove(g.root); g.dispose(); } this.props = []; },
   /* 種目ごとの相手。流れる車は、教習では課目で決めた車を使う */
-  extraRivals(ev) {
+  extraRivals(ev, me) {
+    if (ev.mode === 'trick') { if (ev.trk !== 'drag') return []; const q = dragRival(this.T, me, makeRng(this.save.races * 19 + Math.floor(this.time * 7) + 5)); return [{ ...q, skill: 1, name: carById(q.spec.id).name, boost: false }]; }
+    if (ev.mode === 'flee') { const sp = fleeSpec(this.T, me); return [0, 1, 2, 3].map(i => ({ spec: sp, skill: 0.9, name: `巡回車 ${i + 1}`, boost: false, color: carById('miharu').color, slot: i })); }
     if (ev.mode === 'rush') { const r = makeRng(this.save.races * 23 + 11), n = { low: 5, mid: 6, high: 7 }[this.q] || 6; return Array.from({ length: n }, (_, i) => townCar(r, i % 2 === 0, 0.5)); }
     if (ev.mode === 'school') { const l = lessonOf(ev.les), L = l.k === 'draft' ? [l.car] : ['mizuki', 'hakobiya', 'tsubame', 'kohaku', 'mizuki', 'hayate', 'komadori', 'tsubame']; return Array.from({ length: ev.n }, (_, i) => ({ spec: carSpec(carById(L[i % L.length])), skill: 0.5, name: l.k === 'draft' ? '先行車' : carById(L[i % L.length]).name, boost: false, color: l.k === 'draft' ? '#ffc400' : PAINTS[(i * 5 + 1) % PAINTS.length] })); }
     return null;
   },
   extraInit(R, ev) {
     this.clearProps(); this.les = null; if (ev.mode === 'rush') { makeRush(R, this.save.races * 7 + 5); this.rushG = [this.addGate('関門', { line: '#ffc400' }), this.addGate('関門', { line: '#ffffff' })]; this.rushK = -1; this.rushStep(R); }
-    if (ev.mode === 'chase') makeChase(R, ev.round || 1);
+    if (ev.mode === 'chase') makeChase(R, ev.round || 1); this.funInit(R, ev);
     if (ev.mode === 'school') { const l = (this.les = lessonOf(ev.les)), T = this.T; makeSchool(R, l); if (l.k === 'stop') this.addGate('止まれ', { bg: '#d7261b', line: '#ffffff' }).at(R.school.goal / T.ds, 1.1); else this.addGate('ここまで').at(l.k === 'exam' ? 0 : R.school.goal / T.ds); }
   },
   rushStep(R) { const U = R.rush, k = U.k; if (k === this.rushK) return; this.rushK = k; this.rushG.forEach((g, j) => g.at(mod(k + 1 + j, U.n) * U.L / this.T.ds)); },
   extraEvent(e, R) {
-    const A = this.audio; if (e.t === 'style') { ui.style(e); A.play(e.k === 'near' || e.k === 'slip' ? 'near' : 'chain', e.n); if (e.k === 'near') { this.shake = Math.max(this.shake, 0.12); this.kick = 1; this.vib(18); } return true; }
+    const A = this.audio; if (this.funEvent(e, R)) return true; if (e.t === 'style') { ui.style(e); A.play(e.k === 'near' || e.k === 'slip' ? 'near' : 'chain', e.n); if (e.k === 'near') { this.shake = Math.max(this.shake, 0.12); this.kick = 1; this.vib(18); } return true; }
     if (e.t === 'chain') { ui.chain(e); if (e.x) A.play('down'); else if (e.n > 3) A.play('coin'); return true; }
     if (e.t === 'gate' && R.rush) { ui.msg(`関門 ${e.k}`, 'good', `+${e.v.toFixed(1)} 秒`); A.play('gate'); this.vib(30); return true; } if (e.t === 'rushhit') { ui.timeFx('−' + e.v.toFixed(1), 'b'); return true; }
     if (e.t === 'chasego') { ui.msg('勝負', 'good', R.chase.lead === R.player ? '逃げ切れ' : '離されるな'); A.play('gate'); this.vib(30); return true; }
     return false;
   },
   /* 教習のやり直し。読み込みを挟まず、その場で始点に戻す */
-  schoolRetry() { const R = this.R; if (!R?.school) return; schoolReset(R); this.finT = 0; this.shown = false; this.acc = 0; this.ts = 1; this.paused = false; this.snapCam = true; this.skids.clear(); this.smoke.clear(); this.input.reset(); this.audio.duck(0.8); this.rocket = null; this.rkt = false; ui.schoolStart(); this.state = 'intro'; this.introT = 9; this.beginCountdown(); },
+  schoolRetry() { const R = this.R; if (R?.trick) trickReset(R); else if (R?.school) schoolReset(R); else return; this.finT = 0; this.shown = false; this.acc = 0; this.ts = 1; this.paused = false; this.snapCam = true; this.skids.clear(); this.smoke.clear(); this.input.reset(); this.audio.duck(0.8); this.rocket = null; this.rkt = false; ui.schoolStart(); this.state = 'intro'; this.introT = 9; this.beginCountdown(); },
   schoolGo(R) { this.state = R.state = 'run'; this.goT = this.time - 9; this.snapCam = true; this.input.tilt.center(); this.audio.duck(1); ui.introEnd(true); },
   extraFinish(ev, R, place) { // 結果と報酬。r.x に種目ごとの中身を入れる
     const s = this.save, P = R.player, d = DIFFS[s.opt.diff], rows = []; let sum = 0, stars = 0, x = null; const add = (n, v) => { v = Math.round(v / 10) * 10; if (v > 0) { rows.push([n, v]); sum += v; } };
@@ -31,10 +33,11 @@ Object.assign(Game.prototype, {
     } else if (ev.mode === 'chase') {
       const C = R.chase, res = ev.res || [], r1 = ev.round || 1; res[r1 - 1] = C.end === 'line' ? Math.max(-9, C.gap) : null; const ko = C.end !== 'line', next = !ko && r1 === 1, tot = ko ? null : chaseTotal(res), win = ko ? C.win : next ? null : tot > 0; x = { chase: { round: r1, end: C.end, res, next, win, tot, gap: C.gap } }; place = win === false ? 2 : 1; stars = win ? 3 : 0;
       if (!next) { const lv = classIdx(carById(this.pid)); add(win ? '勝利' : '挑戦', win ? 5200 + lv * 500 : 900); if (win) { const f = !s.chw[ev.track]; s.chw[ev.track] = (s.chw[ev.track] || 0) + 1; if (f) add(`${trackOf(ev.track).name}の主に初勝利`, 4000); } }
+    } else if (ev.mode === 'trick' || ev.mode === 'flee') { const q = this.funFinish(ev, R, add); stars = q.stars; x = q.x; place = q.place;
     } else {
       const S = R.school, l = S.l, o = s.lic[l.id], m = S.medal || 0, up = m > (o?.m || 0), better = S.val != null && (o?.v == null || (l.lo ? S.val < o.v : S.val > o.v)); if (up || better) s.lic[l.id] = { m: Math.max(m, o?.m || 0), v: better ? S.val : o?.v ?? null }; if (up) add(`${['', '銅', '銀', '金'][m]}メダル`, [0, 500, 1200, 2500][m] - [0, 500, 1200, 2500][o?.m || 0]); stars = m; x = { school: { l, v: S.val, m, up, better, tg: S.tg, why: S.why } };
     }
-    if (d.bonus > 1 && sum && ev.mode !== 'school') add(`${d.name} 倍率 ×${d.bonus}`, sum * (d.bonus - 1)); return { stars, rows, sum, x, place };
+    if (d.bonus > 1 && sum && ev.mode !== 'school' && ev.mode !== 'trick') add(`${d.name} 倍率 ×${d.bonus}`, sum * (d.bonus - 1)); return { stars, rows, sum, x, place };
   },
 });
 /* 追走の種目。相手はその道の主 */
