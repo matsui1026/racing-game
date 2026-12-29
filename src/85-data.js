@@ -60,14 +60,14 @@ const totalStars = s => Object.values(s.stars).reduce((a, b) => a + b, 0);
 const timeTargets = (T, spec) => { const t = lapEst(T, spec); return [t * 1.01, t * 1.07, t * 1.2]; }; // 金・銀・銅(1周)。改造前の性能が基準なので、改造すると届きやすくなる
 const driftTargets = (T, spec) => { let a = 0; for (const c of T.corners) a += c.ang * (c.sev + 1); a *= clamp(spec?.drift || 1, 0.85, 1); return [a * 175, a * 105, a * 50].map(v => Math.round(v / 100) * 100); }; // 2周合計
 function dailyEvent(d = new Date()) {
-  const k = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(), r = makeRng(k), t = TRACKS[r() * TRACKS.length | 0], car = CARS[r() * CARS.length | 0], mode = ['time', 'race', 'drift', 'elim'][r() * 4 | 0];
+  const k = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(), r = makeRng(k), t = TRACKS[r() * TRACKS.length | 0], car = CARS_N[r() * CARS_N.length | 0], mode = ['time', 'race', 'drift', 'elim'][r() * 4 | 0];
   return { id: 'daily', key: String(k), daily: true, track: t.id, rev: r() < 0.5, mode, laps: mode === 'elim' ? 9 : t.laps, n: mode === 'race' ? 7 : mode === 'elim' ? 5 : 0, every: 22, loan: car.id, rule: 'one', up: 1, sk: 0.92, reward: 6000, lv: 3 };
 }
 const carOf = (s, id = s.cur) => carSpec(carById(id), s.cars[id]?.up);
 const LOAN_UP = { engine: 1, tire: 1, brake: 1, boost: 1 }, loanSpec = e => carSpec(carById(e.loan), e.loanUp || LOAN_UP), allUp = n => ({ engine: n, tire: n, brake: n, boost: n });
 const pidOf = (s, e) => e.loan || e.car || s.cur, playSpec = (s, e) => (e.loan ? loanSpec(e) : carOf(s, pidOf(s, e))), refSpec = (s, e) => (e.loan ? loanSpec(e) : carSpec(carById(pidOf(s, e)), allUp(e.up || 0)));
 const UP_K = { E: 0.5, D: 0.6, C: 0.95, B: 1.3, A: 1.75, S: 2.2 }, upCost = (id, p, l) => Math.round(p.cost[l] * UP_K[classOf(carById(id))] / 100) * 100;
-const CAR_ORDER = CARS.map(c => ({ c, p: specPI(carSpec(c)) })).sort((a, b) => a.p - b.p).map(q => q.c.id); // 一覧と切り替えは性能順
+const CAR_ORDER = [CARS_N, CARS_ODD].flatMap(L => L.map(c => ({ c, p: specPI(carSpec(c)) })).sort((a, b) => a.p - b.p).map(q => q.c.id)); // 一覧と切り替えは性能順。変わり種は最後にまとめる
 
 // ───────── 対戦の決まり ─────────
 const RULES = {
@@ -82,7 +82,7 @@ const PAINT_SEQ = [7, 2, 4, 3, 5, 8, 1, 6, 10, 11, 0, 9];
 function makeField(s, e) {
   if (!e.n) return []; if (e.boss) return [{ name: e.boss.name, id: e.bcar, color: e.boss.color, boss: true, ds: 0 }]; if (e.drivers) return e.drivers;
   const r = makeRng((e.lv + 1) * 97 + s.races * 31 + TRACKS.findIndex(t => t.id === e.track) * 7 + (e.rev ? 3 : 0)); for (let i = 0; i < 4; i++) r(); const sh = a => { for (let i = a.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const rule = ruleOf(s, e), pid = pidOf(s, e), k = classIdx(carById(pid)), names = sh(RIVALS.slice()), all = CARS.filter(c => c.id !== pid), near = d => sh(all.filter(c => Math.abs(classIdx(c) - k) <= d)); let pool;
+  const rule = ruleOf(s, e), pid = pidOf(s, e), k = classIdx(carById(pid)), names = sh(RIVALS.slice()), all = CARS_N.filter(c => c.id !== pid), near = d => sh(all.filter(c => Math.abs(classIdx(c) - k) <= d)); let pool;
   if (rule === 'one') pool = [carById(pid)]; else if (rule === 'class') { pool = near(0); if (pool.length < e.n) pool = pool.concat(near(0)); } else if (rule === 'handi') pool = near(1); else pool = near(e.free || e.daily ? 2 : 1); // 離れすぎた車どうしは、速さをそろえても走りがかみ合わない
   const my = s.cars[pid]?.color || carById(pid).color, ps = PAINT_SEQ.map(i => PAINTS[i]).filter(c => c !== my), used = {};
   return Array.from({ length: e.n }, (_, i) => { const c = pool[i % pool.length], n = (used[c.id] = (used[c.id] || 0) + 1); const col = rule === 'one' ? ps[i % ps.length] : n > 1 ? ps[(i * 5) % ps.length] : c.color; return { name: names[i], id: c.id, color: col, look: typeof rivalLook === 'function' ? rivalLook(names[i], col) : null, ds: 0.022 - 0.044 * i / Math.max(1, e.n - 1) }; });
@@ -118,7 +118,7 @@ const RALLIES = [
 const RALLY_K = { easy: 1.13, sport: 1.065, pro: 1.02 }, RALLY_PAY = [1, 0.6, 0.4, 0.25, 0.18, 0.14, 0.12, 0.1], SPLITS = [0.25, 0.5, 0.75];
 function makeRally(s, id) {
   const r = makeRng(s.races * 41 + RALLIES.findIndex(q => q.id === id) * 13 + 5); for (let i = 0; i < 4; i++) r(); const nm = RIVALS.slice(); for (let i = nm.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [nm[i], nm[j]] = [nm[j], nm[i]]; }
-  const k = classIdx(carById(s.cur)), near = CARS.filter(c => c.id !== s.cur && Math.abs(classIdx(c) - k) <= 1); return { id, i: 0, car: s.cur, me: [], rv: nm.slice(0, 7).map((n, i) => ({ n, id: near[r() * near.length | 0].id, f: 1 + i * 0.021 + r() * 0.012, t: [] })), seed: r() * 1e6 | 0 };
+  const k = classIdx(carById(s.cur)), near = CARS_N.filter(c => c.id !== s.cur && Math.abs(classIdx(c) - k) <= 1); return { id, i: 0, car: s.cur, me: [], rv: nm.slice(0, 7).map((n, i) => ({ n, id: near[r() * near.length | 0].id, f: 1 + i * 0.021 + r() * 0.012, t: [] })), seed: r() * 1e6 | 0 };
 }
 const rallyOf = c => RALLIES.find(r => r.id === c.id);
 const rallyEvent = s => { const c = s.rally, R = c && rallyOf(c), q = R && R.ss[c.i]; return q ? { id: 'rally', rally: true, free: true, mode: 'rally', track: q[0], rev: !!q[1], cond: q[2] || 'std', laps: 1, n: 0, car: c.car, up: 0, sk: 0.93, reward: 0, lv: 2 } : null; };

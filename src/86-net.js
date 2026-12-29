@@ -133,7 +133,7 @@ const net = {
   hostStart() {
     if (this.race && !this.race.end) return false;
     const P = this.players.filter(p => p.on && (p.s === 0 || p.rdy)), c = this.cfg, n = Math.min(c.cpu, NET.MAX - P.length); if (P.length + n < 2) return false; Object.assign(P[0], this.mine()); P[0].name = this.uniq(P[0]);
-    const T = buildTrack(trackOf(c.track), c.rev), hc = carById(P[0].car), sh = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]), k = classIdx(hc), names = sh(RIVALS.filter(q => !P.some(p => p.name === q))), pool = sh(CARS.filter(q => Math.abs(classIdx(q) - k) <= (c.rule === 'raw' ? 0 : 1)));
+    const T = buildTrack(trackOf(c.track), c.rev), hc = carById(P[0].car), sh = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]), k = classIdx(hc), names = sh(RIVALS.filter(q => !P.some(p => p.name === q))), pool = sh(CARS_N.filter(q => Math.abs(classIdx(q) - k) <= (c.rule === 'raw' ? 0 : 1)));
     const grid = Array.from({ length: n }, (_, i) => { const q = pool[i % pool.length]; return { s: 100 + i, name: names[i], car: q.id, col: q.color, up: 0, bot: true, ds: 0.02 - 0.04 * i / Math.max(1, n - 1) }; }); // CPUを前に置き、参加者は累計点の低い順に続く
     for (const p of sh(P).sort((a, b) => a.pts - b.pts)) grid.push({ s: p.s, name: p.name, car: p.car, col: p.col, up: c.rule === 'raw' ? p.up : 0, look: p.look }); const used = new Set(); if (c.rule === 'one') for (const g of grid) g.car = hc.id;
     for (const g of grid.slice().sort((a, b) => !!a.bot - !!b.bot)) { let key = g.car + g.col; if (used.has(key)) { g.col = PAINT_SEQ.map(i => PAINTS[i]).find(q => !used.has(g.car + q)) || g.col; key = g.car + g.col; } used.add(key); }

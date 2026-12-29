@@ -1,4 +1,6 @@
 // ───────── ラリーと自由ドライブの進行 ─────────
+/* 町を走る車を1台選ぶ。w ならバスやタクシーなど、はたらく車から */
+function townCar(r, w, skill) { const L = w ? TOWN : (townCar.L = townCar.L || CARS_N.filter(c => ['E', 'D', 'C', 'B'].includes(classOf(c))).map(c => c.id)), c = carById(L[r() * L.length | 0]), col = PAINTS[r() * PAINTS.length | 0]; return { spec: carSpec(c), skill, name: c.name, boost: false, color: c.odd ? c.color : col }; }
 Object.assign(Game.prototype, {
   // ── ラリー
   rallyInit() {
@@ -27,7 +29,7 @@ Object.assign(Game.prototype, {
 
   // ── 自由ドライブ
   traffic() { // 町の車。左側を、のんびり走る
-    const r = makeRng(this.save.races * 17 + 3), L = CARS.filter(c => ['D', 'C', 'B', 'E'].includes(classOf(c))); return Array.from({ length: this.q === 'low' ? 3 : 4 }, () => { const c = L[r() * L.length | 0]; return { spec: carSpec(c), skill: 0.46 + r() * 0.1, name: c.name, boost: false, color: PAINTS[r() * PAINTS.length | 0] }; });
+    const r = makeRng(this.save.races * 17 + 3), L = this.q === 'low' ? 3 : 4; return Array.from({ length: L }, (_, i) => townCar(r, i % 2 === 0, 0.46 + r() * 0.1));
   },
   driveInit(R) {
     const s = this.save, T = this.T, D = (R.drive = T.free.drive), k = this.ev.track; D.rec = s.fr[k] = Object.assign(freshDrive(), s.fr[k]); D.run = null; D.cool = 0; D.km = 0; this.driveKm = 0; T.free.ev.length = 0; T.free.edT = 0; this.seaT = 0;

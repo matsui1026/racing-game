@@ -19,7 +19,8 @@ function stepStyle(R, dt) {
   // すれすれ:勢いの差をつけて、車1台ぶんも空けずに横を抜ける
   const fs = Math.sin(P.psi), fc = Math.cos(P.psi); for (const o of R.cars) {
     if (o === P || o.gone || o.out) continue; const dx = o.x - P.x, dz = o.z - P.z; if (dx * dx + dz * dz > 900) { S.al.delete(o); continue; } const al = dx * fs + dz * fc, la = -dx * fc + dz * fs, was = S.al.get(o); S.al.set(o, al);
-    if (was > 0 && al <= 0 && Math.abs(la) > 1.7 && Math.abs(la) < 3.4 && V > 14 && S.since > 0.5 && Math.abs(o.y - P.y) < 2) { const cl = V - carSpeed(o) * Math.cos(wrapPi(o.psi - P.psi)); if (cl > 5) styleAdd(R, 'near', 90 + cl * 6 + (3.4 - Math.abs(la)) * 50, 0.09); }
+    const wide = Math.abs(la) - (((o.spec.b?.cl || CL0)[1] + (P.spec.b?.cl || CL0)[1]) - 1.95); // 幅の広い車は、そのぶん離れていても、すれすれになる
+    if (was > 0 && al <= 0 && wide > 1.7 && wide < 3.4 && V > 14 && S.since > 0.5 && Math.abs(o.y - P.y) < 2) { const cl = V - carSpeed(o) * Math.cos(wrapPi(o.psi - P.psi)); if (cl > 5) styleAdd(R, 'near', 90 + cl * 6 + (3.4 - wide) * 50, 0.09); }
   }
   // 風よけと追い抜き
   if (P.draft > 0.4 && !P.air) { S.dr += dt; S.slipT = 0; if (S.dr > 1.8) { S.dr = 0; styleAdd(R, 'draft', 70, 0.03); } } else S.dr = Math.max(0, S.dr - dt);

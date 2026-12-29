@@ -89,7 +89,7 @@ function stepCar(c, T, ctrl, dt) {
   let vEff = vm;
   if (c.boosting) { aEng += 6.2 * Math.min(1, A / 9); vEff *= 1.13; }
   if (c.draft > 0) vEff *= 1 + 0.05 * c.draft;
-  const drag = (sp.power / sp.mass) * 1.0 / (vEff * vEff * vEff) * V * V * (1 - 0.35 * c.draft) + 0.25 + S.rr * Math.min(1, V / 8) + (c.water ? 5 * Math.min(1, V / 10) : 0);
+  const rough = sp.rough ?? 1, drag = (sp.power / sp.mass) * 1.0 / (vEff * vEff * vEff) * V * V * (1 - 0.35 * c.draft) + 0.25 + S.rr * rough * Math.min(1, V / 8) + (c.water ? 5 * Math.min(1, V / 10) : 0);
   const grade = F ? c.sf || 0 : T.grade[i] * (Math.sin(c.psi) * T.tx[i] + Math.cos(c.psi) * T.tz[i]);
   const engBrake = thr < 0.05 ? 1.1 : 0;
   // 後退:止まったままブレーキを踏み続けると、ゆっくり下がる
@@ -109,7 +109,7 @@ function stepCar(c, T, ctrl, dt) {
     c.drift = Math.sign(ctrl.steer); c.driftHold = 0; c.driftTime = 0;
   }
 
-  const px = c.vx, offD = F ? 0.9 : loose ? 1.6 : 2.6;
+  const px = c.vx, offD = (F ? 0.9 : loose ? 1.6 : 2.6) * rough;
   if (c.air) {
     c.vx -= drag * dt; // 空中:姿勢維持
   } else if (c.drift) {
@@ -206,7 +206,7 @@ function trackUpdate(c, T) {
 
 function wallCollide(c, T) {
   const i = c.idx, rel = wrapPi(c.psi - T.psi[i]);
-  const ext = 0.92 + Math.abs(Math.sin(rel)) * 1.25;
+  const cl = c.spec.b?.cl, ext = cl ? cl[1] - 0.055 + Math.abs(Math.sin(rel)) * cl[0] : 0.92 + Math.abs(Math.sin(rel)) * 1.25;
   const over = c.d > 0 ? c.d + ext - T.wallR[i] : -c.d + ext - T.wallL[i];
   if (over <= 0) return;
   const s = Math.sign(c.d);
@@ -228,13 +228,14 @@ function wallCollide(c, T) {
   }
 }
 
+const CL0 = [1.15, 0.975], clPts = c => (c[0] > c[1] * 1.25 ? [c[0], 0, -c[0]] : [c[0], -c[0]]); // 当たり判定は、前後に並べた円。長い車は3つ
 function carsCollide(a, b) {
   const dx = b.x - a.x, dz = b.z - a.z;
-  if (dx * dx + dz * dz > 30 || Math.abs(a.y - b.y) > 2) return 0;
+  const ca = a.spec.b?.cl || CL0, cb = b.spec.b?.cl || CL0, far = ca[0] + ca[1] + cb[0] + cb[1]; if (dx * dx + dz * dz > far * far || Math.abs(a.y - b.y) > 2) return 0;
   let hit = 0;
   const A = [Math.sin(a.psi), Math.cos(a.psi)], B = [Math.sin(b.psi), Math.cos(b.psi)];
-  for (const p of [1.15, -1.15]) for (const q of [1.15, -1.15]) {
-    const ex = b.x + B[0] * q - a.x - A[0] * p, ez = b.z + B[1] * q - a.z - A[1] * p, dd = Math.hypot(ex, ez), R = 1.95;
+  for (const p of clPts(ca)) for (const q of clPts(cb)) {
+    const ex = b.x + B[0] * q - a.x - A[0] * p, ez = b.z + B[1] * q - a.z - A[1] * p, dd = Math.hypot(ex, ez), R = ca[1] + cb[1];
     if (dd >= R || dd < 1e-3) continue;
     const nx = ex / dd, nz = ez / dd, pen = (R - dd) / 2, ma = a.spec.mass, mb = b.spec.mass, wa = mb / (ma + mb), wb = 1 - wa;
     a.x -= nx * pen * wa * 1.2; a.z -= nz * pen * wa * 1.2; b.x += nx * pen * wb * 1.2; b.z += nz * pen * wb * 1.2;

@@ -4,7 +4,7 @@ Object.assign(Game.prototype, {
   clearProps() { for (const g of this.props || []) { this.scene.remove(g.root); g.dispose(); } this.props = []; },
   /* 種目ごとの相手。流れる車は、教習では課目で決めた車を使う */
   extraRivals(ev) {
-    if (ev.mode === 'rush') { const r = makeRng(this.save.races * 23 + 11), L = CARS.filter(c => ['E', 'D', 'C', 'B'].includes(classOf(c))), n = { low: 5, mid: 6, high: 7 }[this.q] || 6; return Array.from({ length: n }, () => { const c = L[r() * L.length | 0]; return { spec: carSpec(c), skill: 0.5, name: c.name, boost: false, color: PAINTS[r() * PAINTS.length | 0] }; }); }
+    if (ev.mode === 'rush') { const r = makeRng(this.save.races * 23 + 11), n = { low: 5, mid: 6, high: 7 }[this.q] || 6; return Array.from({ length: n }, (_, i) => townCar(r, i % 2 === 0, 0.5)); }
     if (ev.mode === 'school') { const l = lessonOf(ev.les), L = l.k === 'draft' ? [l.car] : ['mizuki', 'hakobiya', 'tsubame', 'kohaku', 'mizuki', 'hayate', 'komadori', 'tsubame']; return Array.from({ length: ev.n }, (_, i) => ({ spec: carSpec(carById(L[i % L.length])), skill: 0.5, name: l.k === 'draft' ? '先行車' : carById(L[i % L.length]).name, boost: false, color: l.k === 'draft' ? '#ffc400' : PAINTS[(i * 5 + 1) % PAINTS.length] })); }
     return null;
   },
