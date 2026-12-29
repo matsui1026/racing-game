@@ -30,7 +30,7 @@ Object.assign(Game.prototype, {
       const U = R.rush, k = ev.track + (ev.rev ? '_r' : ''), old = s.rush[k], rec = !old || U.dist > old.d; stars = rushMedal(U.k); if (rec) s.rush[k] = { d: Math.round(U.dist), k: U.k, car: this.pid }; add(`関門 ${U.k}`, U.k * 380); add('走った距離', U.dist * 0.12); if (U.near) add(`すれすれ ${U.near} 回`, U.near * 60); x = { rush: { d: U.dist, k: U.k, near: U.near, hits: P.hits, rec: rec && !!old, best: s.rush[k].d, t: R.time } };
     } else if (ev.mode === 'chase') {
       const C = R.chase, res = ev.res || [], r1 = ev.round || 1; res[r1 - 1] = C.end === 'line' ? Math.max(-9, C.gap) : null; const ko = C.end !== 'line', next = !ko && r1 === 1, tot = ko ? null : chaseTotal(res), win = ko ? C.win : next ? null : tot > 0; x = { chase: { round: r1, end: C.end, res, next, win, tot, gap: C.gap } }; place = win === false ? 2 : 1; stars = win ? 3 : 0;
-      if (!next) { const lv = classIdx(carById(this.pid)); add(win ? '勝利' : '挑戦', win ? 5200 + lv * 500 : 900); if (win) { const f = !s.chw[ev.track]; s.chw[ev.track] = (s.chw[ev.track] || 0) + 1; if (f) add(`${TRACKS.find(t => t.id === ev.track).name}の主に初勝利`, 4000); } }
+      if (!next) { const lv = classIdx(carById(this.pid)); add(win ? '勝利' : '挑戦', win ? 5200 + lv * 500 : 900); if (win) { const f = !s.chw[ev.track]; s.chw[ev.track] = (s.chw[ev.track] || 0) + 1; if (f) add(`${trackOf(ev.track).name}の主に初勝利`, 4000); } }
     } else {
       const S = R.school, l = S.l, o = s.lic[l.id], m = S.medal || 0, up = m > (o?.m || 0), better = S.val != null && (o?.v == null || (l.lo ? S.val < o.v : S.val > o.v)); if (up || better) s.lic[l.id] = { m: Math.max(m, o?.m || 0), v: better ? S.val : o?.v ?? null }; if (up) add(`${['', '銅', '銀', '金'][m]}メダル`, [0, 500, 1200, 2500][m] - [0, 500, 1200, 2500][o?.m || 0]); stars = m; x = { school: { l, v: S.val, m, up, better, tg: S.tg, why: S.why } };
     }
@@ -38,6 +38,6 @@ Object.assign(Game.prototype, {
   },
 });
 /* 追走の種目。相手はその道の主 */
-const chaseEvent = (track, rev, cond) => ({ id: 'chase', free: true, mode: 'chase', track, rev, cond, laps: 1, n: 1, boss: BOSS[track], bcar: rev ? BOSS[track].car2 : BOSS[track].car, up: 0, sk: 0.94, reward: 0, lv: 2, round: 1, res: [] });
+const chaseEvent = (track, rev, cond) => ({ id: 'chase', free: true, mode: 'chase', track, rev, cond, laps: 1, n: 1, boss: bossOf(track), bcar: rev ? bossOf(track).car2 : bossOf(track).car, up: 0, sk: 0.94, reward: 0, lv: 2, round: 1, res: [] });
 const rushEvent = (track, rev, cond) => ({ id: 'rush', free: true, mode: 'rush', track, rev, cond, laps: 1, n: 0, up: 0, sk: 0.93, reward: 0, lv: 2 });
 const TIPS = ['最後の赤い灯が消える瞬間にブーストを押すと、ロケットスタート。', '前の車の真後ろは、風の壁がありません。並ぶ直前に横へ出ると一気に抜けます。', '曲げながらブレーキを短くトン。後輪が滑って、ドリフトになります。', '勢いをつけて、すれすれで抜くとブーストが溜まります。', 'うまい走りを続けるほど倍率が上がります。ぶつかると、途切れます。', '路面の矢印が青なら全開、黄は注意、赤は減速の合図です。', '曲がりは、外から入って内側をかすめ、外へ抜けるのが基本です。', '速く走りたいときほど、曲がる前に減速を終えておきます。', '砂利や雪では四駆が有利です。早めに向きを変えるのがこつです。', '走りの評価「秀」は、途切れない連鎖から生まれます。', '教習所の金メダルは、そのまま速さになります。', '今日の課題は3つ。すべて終えると、まとめて賞金が出ます。', 'ガレージの「装い」は、一度手に入れると全部の車で使えます。', '一時停止やリプレイから、写真を撮れます。', '追走では、離されずについていくだけでも勝機があります。'];

@@ -18,7 +18,7 @@ function buildWorld(T, Q) {
   const add = (geo, mat, o = {}) => { const m = new THREE.Mesh(geo, mat); Object.assign(m, o); group.add(m); return m; };
 
   // 地形の高さ(自由ドライブでは、接地の計算と同じものを使う)
-  const G2 = F ? F.G2 : makeTerrain(T), { near, height, plane, x0, x1, z0, z1, shore } = G2, shoreLUT = shore;
+  const G2 = F ? F.G2 : makeTerrain(T), { near, height, plane, x0, x1, z0, z1, shore } = G2, shoreLUT = shore || def.theme === 'shima';
 
   // ── 地形
   const vol = th.lava && { mx: G2.mx, mz: G2.mz, R: 215 }, matGround = groundMaterial(th, snow, Q, vol), matGround2 = groundMaterial(th, snow, Q, vol); matGround2.side = THREE.DoubleSide;
@@ -72,7 +72,7 @@ function buildWorld(T, Q) {
     const lim = (i, d) => G2.lim(i, s, d), outY = G2.outer[s];
     const near2 = th.wall === 'circuit' || th.wall === 'oval' ? pit : vg;
     const g = ribbon(0, N, i => {
-      const w = s > 0 ? T.wallR[i] : T.wallL[i], L = light[i], tn = T.tunnel[i], c = (q) => q.clone().multiply(L), p = [[T.hw * s, -0.015, c(near2), 0], [lerp(T.hw, w, 0.35) * s, -0.02, c(near2), 0.3], [lerp(T.hw, w, 0.4) * s, -0.02, c(vg), 0.35], [w * s, -0.03, c(vg), 1], [lim(i, w + 1.6) * s, tn ? 0 : -0.1, tn ? c(vg) : vg2, 1.6], [lim(i, W + 11) * s, tn ? plane(i, W) - 0.2 : outY[i] - 0.5, vg2, 3, 1]];
+      const w = s > 0 ? T.wallR[i] : T.wallL[i], L = light[i], tn = T.tunnel[i], c = (q) => q.clone().multiply(L), p = [[T.hw * s, -0.015, c(near2), 0], [lerp(T.hw, w, 0.35) * s, -0.02, c(near2), 0.3], [lerp(T.hw, w, 0.4) * s, -0.02, c(vg), 0.35], [w * s, -0.03, c(vg), 1], [lim(i, w + 1.6) * s, tn ? 0 : -0.1, tn ? c(vg) : vg2, 1.6], [lim(i, W + 11) * s, tn ? plane(i, W) - 0.2 : outY[i] - 0.5, G2.bridge && outY[i] < 3.6 ? sand : vg2, 3, 1]]; if (G2.bridge?.[i]) { p[4] = [(w + 0.7) * s, 0.02, pit, 1.6]; p[5] = [(w + 0.75) * s, -0.3, pit, 3]; }
       return s > 0 ? p : p.reverse();
     }, { close: true });
     add(g, matGround, { receiveShadow: true, renderOrder: wet ? -5 : 0 });
@@ -131,7 +131,8 @@ function buildWorld(T, Q) {
       add(ribbon(i0, cnt, i => { const w = wOf(i, s) + 0.08, c = pal[Math.floor(i / 6) % 12]; return rev([[w * s, -0.05, wh, 0], [w * s, 0.3, wh, 0], [w * s, 0.31, c, 0], [w * s, 0.92, c, 0], [w * s, 0.93, wh, 0], [w * s, 1.12, wh, 0], [(w + 0.34) * s, 1.12, wh, 0], [(w + 0.34) * s, -0.8, wh, 0]]); }), matVC2, { receiveShadow: true, castShadow: !!Q.shadow });
       if (s === out) { const c = makeCanvas(64, 64), g = c.getContext('2d'); g.strokeStyle = '#fff'; g.lineWidth = 3.4; for (const o of [-64, 0, 64]) { g.beginPath(); g.moveTo(o, 0); g.lineTo(o + 64, 64); g.moveTo(o + 64, 0); g.lineTo(o, 64); g.stroke(); } const t = canvasTex(c, { aniso: Q.aniso }), m = new THREE.MeshBasicMaterial({ map: t, color: '#8f96a4', transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, vertexColors: true });
         add(ribbon(i0, cnt, i => { const w = wOf(i, s) + 0.24; return rev([[w * s, 1.1, white, 0], [w * s, 3.9, white, 7], [(w - 0.9) * s, 4.8, white, 9.6]]); }, { uvScale: 2.5 }), m, { renderOrder: 3 }); const L = []; for (let k = 0; k < cnt; k += 3) { const i = mod(i0 + k, N); L.push(at(i, (wOf(i, s) + 0.32) * s, 0, s > 0 ? 0 : Math.PI)); } chunked(new Geo().cyl(0.06, 0.07, 3.6, 0, 2.3, 0, '#b9bec8', 7).box(0.98, 0.07, 0.07, 0.42, 4.42, 0, '#b9bec8', 0, 0, -0.75).build(), matVC, L); }
-    } else {
+    } else if (WALLX[th.wall]) WALLX[th.wall]({ T, W, Q, add, ribbon, wOf, light, plane, matVC2, glows, refl, s, i0, cnt, rev });
+    else {
       const a = COL('#7d808b'), b = COL('#4b4e59'), pn = COL('#2c3446');
       add(ribbon(i0, cnt, i => { const w = wOf(i, s), L = light[i], c = q => q.clone().multiply(L); return rev([[(w - 0.18) * s, 0, c(b), 0], [(w + 0.02) * s, 0.35, c(a), 0], [(w + 0.12) * s, 1.0, c(a), 0], [(w + 0.4) * s, 1.0, c(a), 0], [(w + 0.4) * s, -1.7, b, 0], [T.hw * 0.4 * s, -2.5, pn, 0]]); }), matVC2, { receiveShadow: true });
       const L = [], pan = new Geo().box(0.06, 1.5, 3.92, 0, 1.75, 0, '#41506e').box(0.12, 1.6, 0.1, 0, 1.78, 1.96, '#767b8a').build();
@@ -141,7 +142,7 @@ function buildWorld(T, Q) {
   }
 
   // ── トンネル
-  const names = { coast: '潮見トンネル', maple: '楓隧道', yuki: '白峰シェルター', wangan: '湾岸トンネル', kazan: '火ノ岳トンネル' };
+  const names = { coast: '潮見トンネル', maple: '楓隧道', yuki: '白峰シェルター', wangan: '湾岸トンネル', kazan: '火ノ岳トンネル', take: '翠竹隧道', keikoku: '赤岩トンネル' };
   for (const [i0, cnt] of T.tunnelRanges) {
     const inW = W + 0.25, hC = 6.1, seg = 14, base = COL(night ? '#a7a49c' : '#b9b4a8'), strip = COL('#e9e4d6');
     add(ribbon(i0, cnt, i => { const L = light[i], o = []; for (let k = 0; k <= seg; k++) { const a = Math.PI * k / seg, x = Math.cos(a) * (inW + 0.05), y = Math.pow(Math.sin(a), 0.75) * hC; const c = (y < 2.4 && y > 0.3 ? strip : base).clone().multiply(L).multiplyScalar(0.95 + 0.3 * Math.sin(a)); o.push([x, y - 0.02, c, k / seg]); } return o; }), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { castShadow: false });
@@ -194,14 +195,15 @@ function buildWorld(T, Q) {
   }
 
   // ── 植生
-  const pts = (n, dmin, dmax, f, bias = 1.5) => { let t = 0; for (let k = 0; k < n && t < n * 6; t++) { const i = Math.floor(rng() * N), s = rng() < 0.5 ? -1 : 1, d = (W + dmin + Math.pow(rng(), bias) * (dmax - dmin)) * s, x = T.x[i] + T.nx[i] * d + rng() * 6, z = T.z[i] + T.nz[i] * d + rng() * 6, q = near(x, z, 9); if (q.d < W + dmin * 0.8 || (T.tunnel[q.i] && q.d < 27)) continue; const y = height(x, z, q); if (shoreLUT && y < 3) continue; f(x, y, z, q); k++; } };
+  const steep = (x, z, y) => Math.abs(height(x + 4, z) - y) > 1.7 || Math.abs(height(x, z + 4) - y) > 1.7 || Math.abs(height(x - 4, z) - y) > 1.7;
+  const pts = (n, dmin, dmax, f, bias = 1.5) => { let t = 0; for (let k = 0; k < n && t < n * 6; t++) { const i = Math.floor(rng() * N), s = rng() < 0.5 ? -1 : 1, d = (W + dmin + Math.pow(rng(), bias) * (dmax - dmin)) * s, x = T.x[i] + T.nx[i] * d + rng() * 6, z = T.z[i] + T.nz[i] * d + rng() * 6, q = near(x, z, 9); if (q.d < W + dmin * 0.8 || (T.tunnel[q.i] && q.d < 27)) continue; const y = height(x, z, q); if ((shoreLUT && y < 3) || (th.strata && steep(x, z, y))) continue; f(x, y, z, q); k++; } };
   const windT = { value: 0 }, forests = []; upd.push((dt, t, p) => { windT.value = t; for (const f of forests) f.update(p); });
   const plant = (kind, list) => { if (F) list = list.filter((q, i) => { const e = (q.m || q).elements, x = e[12], z = e[14]; if (!F.clear(x, z, kind === 'bush' ? 0.5 : 1.4) || inPad(x, z)) return false; if (kind === 'bush') return true; if (hash2(i, 77) < 0.34) return false; F.solid(x, z, 0.2 + 0.13 * Math.hypot(e[0], e[1], e[2]), e[13], 5); return true; }); else if (pads.length) list = list.filter(q => { const e = (q.m || q).elements; return !inPad(e[12], e[14]); }); if (!list.length) return; const f = new Forest(kind, list, th, Q, windT); forests.push(f); group.add(f.group); };
   const bushes = (n, dmax, pal) => { const L = []; pts(n * D, 1.2, dmax, (x, y, z) => { const k = 0.6 + rng() * 1.1; L.push({ m: mat4(x, y - 0.12, z, rng() * TAU, k * (1 + rng() * 0.6), k * (0.7 + rng() * 0.6), k * (1 + rng() * 0.6)), c: vary(pal[rng() * pal.length | 0]) }); }); plant('bush', L); };
   const D = Q.trees, vary = (hex, v = 0.12) => COL(hex).offsetHSL((rng() - 0.5) * 0.02, 0, (rng() - 0.5) * v);
   const roadside = (gap, off, f) => { for (const s of [-1, 1]) for (let i = 0; i < N; i += gap) { if (T.tunnel[i]) continue; const d = (W + off) * s + (rng() - 0.5) * 0.8, x = T.x[i] + T.nx[i] * d, z = T.z[i] + T.nz[i] * d, q = near(x, z); if (q.d < W + off - 1.6 || T.tunnel[q.i]) continue; f(i, x, Math.min(height(x, z, q) + 0.6, plane(i, d)) - 0.5, z, s); } };
   const pads = [], inPad = (x, z) => pads.some(p => (p[0] - x) ** 2 + (p[1] - z) ** 2 < p[2]); // 建物や田の場所には木を植えない
-  const ctx = { T, def, th, Q, N, W, F, G2, rng, group, add, inst, chunked, at, wOf, near, height, plane, matVC, matVC2, matGround, matGround2, glows, refl, upd, night, dark, snow, shore, x0, x1, z0, z1, eM, ribbon, pads, inPad, plant, bushes: null, pts, vary, D, wallTop, light, ppl: [] }; sceneGround(ctx);
+  const ctx = { T, def, th, Q, N, W, F, G2, rng, group, add, inst, chunked, at, wOf, near, height, plane, matVC, matVC2, matGround, matGround2, glows, refl, upd, night, dark, snow, shore, x0, x1, z0, z1, eM, ribbon, steep, pads, inPad, plant, bushes: null, pts, vary, D, wallTop, light, ppl: [] }; sceneGround(ctx);
   if (def.theme === 'coast') {
     const palm = [], green = []; roadside(11, 3.6, (i, x, y, z, s) => { if (i % 220 < 150) palm.push({ m: mat4(x, y, z, rng() * TAU, 0.85 + rng() * 0.35), c: vary('#93a866', 0.1) }); });
     pts(1700 * D, 8, 240, (x, y, z) => green.push({ m: mat4(x, y - 0.3, z, rng() * TAU, 1 + rng() * 1.3, 0.9 + rng() * 1.1), c: vary(['#76904e', '#8fa05a', '#66804c'][rng() * 3 | 0]) })); plant('palm', palm); plant('leaf', green); bushes(900, 60, ['#76884c', '#8b9958', '#677a48', '#9c9f62']);
@@ -212,7 +214,17 @@ function buildWorld(T, Q) {
     const p = [], c = []; const pal = ['#c4552c', '#d17c34', '#d9a044', '#a8402c', '#b98a3c', '#97964a'];
     roadside(8, 4.6, (i, x, y, z) => { if (rng() < 0.75) p.push({ m: mat4(x, y, z, rng() * TAU, 1.2 + rng() * 0.6), c: vary(pal[rng() * 5 | 0], 0.08) }); });
     pts(3000 * D, 7, 260, (x, y, z) => (rng() < 0.72 ? p.push({ m: mat4(x, y - 0.4, z, rng() * TAU, 1.2 + rng() * 1.1), c: vary(pal[rng() * 6 | 0], 0.1) }) : c.push({ m: mat4(x, y - 0.4, z, rng() * TAU, 1.2 + rng() * 0.8, 1.4 + rng() * 0.9), c: vary('#8fa05c') })), 1.05); plant('maple', p); plant('conifer', c); bushes(2600, 120, ['#a8752c', '#8f7a34', '#b4542a', '#6f7a38', '#c08a3a']);
-  } else if (snow) {
+  } else if (def.theme === 'take') {
+    const b = [], g2 = []; roadside(3, 2.0, (i, x, y, z, s) => { if (T.k[i] * s < 0.03 && rng() < 0.86) b.push({ m: mat4(x + T.nx[i] * s * 1.3, y, z + T.nz[i] * s * 1.3, rng() * TAU, 0.95 + rng() * 0.45, 1 + rng() * 0.55), c: vary(['#9cb452', '#8aa648', '#b4bc5c'][rng() * 3 | 0]) }); });
+    pts(3400 * D, 3.5, 150, (x, y, z) => { const v = vnoise(x * 0.02, z * 0.02) > 0.34; (v ? b : g2).push({ m: mat4(x, y - 0.3, z, rng() * TAU, v ? 1 + rng() * 0.5 : 1.1 + rng(), v ? 1.05 + rng() * 0.6 : 1.1 + rng()), c: vary(v ? ['#9cb452', '#8aa648'][rng() * 2 | 0] : ['#c4683c', '#7f9a4c', '#c88a3c'][rng() * 3 | 0]) }); }, 1.15); plant('bamboo', b); plant('leaf', g2); bushes(1200, 50, ['#5f7f38', '#7a9444', '#4f7034']);
+  } else if (def.theme === 'shima') {
+    const p = [], g2 = []; pts(1500 * D, 3, 330, (x, y, z) => (y < 7 || rng() < 0.4 ? p : g2).push({ m: mat4(x, y - 0.2, z, rng() * TAU, 0.85 + rng() * 0.5), c: vary(['#8fb05c', '#a4b868', '#7a9c4c'][rng() * 3 | 0]) }), 0.8); roadside(9, 3.2, (i, x, y, z) => { if (!G2.bridge[i] && y > 2.4 && rng() < 0.5) p.push({ m: mat4(x, y, z, rng() * TAU, 0.85 + rng() * 0.35), c: vary('#93b060', 0.1) }); }); plant('palm', p); plant('leaf', g2); bushes(700, 200, ['#6f9a48', '#88ac58', '#d86a8a']);
+  } else if (def.theme === 'kuko') {
+    const g2 = []; pts(150 * D, 90, 330, (x, y, z) => { if (x > x0 + 40) g2.push({ m: mat4(x, y - 0.3, z, rng() * TAU, 1 + rng() * 0.9), c: vary(['#7f9450', '#8f9e58'][rng() * 2 | 0]) }); }, 0.7); plant('leaf', g2); bushes(160, 60, ['#80945a', '#93a062']);
+  } else if (def.theme === 'koen') {
+    const g2 = []; roadside(9, 4.6, (i, x, y, z) => { if (rng() < 0.4) g2.push({ m: mat4(x, y, z, rng() * TAU, 0.9 + rng() * 0.4), c: vary(['#8f7ab8', '#6f86b0', '#7a9a6a'][rng() * 3 | 0]) }); }); pts(900 * D, 16, 260, (x, y, z) => g2.push({ m: mat4(x, y - 0.3, z, rng() * TAU, 1.1 + rng() * 1.1), c: vary(['#6f7ea8', '#7a9070'][rng() * 2 | 0]) })); plant('leaf', g2); bushes(500, 40, ['#5f7a6a', '#7a6a98', '#8a5a88']);
+  } else if (def.theme === 'keikoku') bushes(700, 60, ['#8a8a4c', '#a08a4a', '#7a7a44', '#b0904c']);
+  else if (snow) {
     const c = []; roadside(9, 6.2, (i, x, y, z) => { if (rng() < 0.6) c.push({ m: mat4(x, y, z, rng() * TAU, 1.2 + rng() * 0.6, 1.3 + rng() * 0.7), c: vary('#ffffff', 0.05) }); });
     pts(2300 * D, 9, 260, (x, y, z) => c.push({ m: mat4(x, y - 0.4, z, rng() * TAU, 1.2 + rng() * 0.9, 1.3 + rng() * 1.2), c: vary('#ffffff', 0.05) })); plant('snowfir', c);
   } else if (def.theme === 'mori') {
@@ -224,9 +236,9 @@ function buildWorld(T, Q) {
   else if (def.theme === 'kazan') { const c = []; pts(260 * D, 26, 260, (x, y, z) => { if (Math.hypot(x - G2.mx, z - G2.mz) > 330) c.push({ m: mat4(x, y - 0.4, z, rng() * TAU, 1 + rng() * 0.6, 1.1 + rng() * 0.8), c: vary('#5c6644') }); }); plant('conifer', c); bushes(420, 90, ['#6a6440', '#5a5a3c', '#7a6442']); }
   else if (def.theme === 'oval') { const g2 = []; pts(800 * D, 46, 260, (x, y, z) => g2.push({ m: mat4(x, y - 0.3, z, rng() * TAU, 1.1 + rng() * 1.2), c: vary(['#7f9450', '#8f9e58'][rng() * 2 | 0]) }), 1.1); plant('leaf', g2); }
   else if (def.theme === 'minato') { const g2 = [], c = []; pts(1300 * D, 26, 260, (x, y, z) => (rng() < 0.6 ? g2 : c).push({ m: mat4(x, y - 0.3, z, rng() * TAU, 1.1 + rng() * 1.2), c: vary('#7f9450') }), 1.1); plant('leaf', g2); plant('conifer', c); bushes(260, 40, ['#6f8244', '#83904e']); }
-  if (Q.grass && !night && !snow && !th.sand && !th.lava) {
-    const pal = def.theme === 'maple' ? ['#a8823a', '#b98f3e', '#8c7c38', '#9c6a30'] : def.theme === 'tanada' ? ['#7a9a42', '#8fac50', '#a4b45c', '#6b8a3c'] : ['#78884a', '#8d9854', '#a6a468', '#6b7c46'];
-    const ring = new GrassRing(T, Q, pal, (i, s, h) => { if (T.tunnel[i]) return null; const w = wOf(i, s), inn = th.wall === 'guard' && !F && h(7) < 0.3, d = (inn ? w - 0.05 - h(1) * 0.35 : w + 0.45 + Math.pow(h(1), 1.4) * 7) * s; if (T.k[i] * s > 0 && Math.abs(d) > 0.85 / Math.abs(T.k[i])) return null; const e = (h(2) - 0.5) * T.ds, x = T.x[i] + T.nx[i] * d + T.tx[i] * e, z = T.z[i] + T.nz[i] * d + T.tz[i] * e; if (!inn && near(x, z, 1).d < w) return null; const k = inn ? 0.45 + h(3) * 0.35 : 0.75 + h(3) * 0.95; return mat4(x, (F ? F.base(x, z, i) - 0.04 : plane(i, d) - 0.09 - Math.max(0, Math.abs(d) - W - 1.6) * 0.16 + wallTop(i, s, Math.abs(d) - w)), z, h(4) * TAU, k, k * (0.75 + h(8) * 0.6), k); }, windT);
+  if (Q.grass && !night && !snow && !th.sand && !th.lava && !th.strata) {
+    const pal = def.theme === 'maple' ? ['#a8823a', '#b98f3e', '#8c7c38', '#9c6a30'] : def.theme === 'tanada' || def.theme === 'take' || def.theme === 'shima' ? ['#7a9a42', '#8fac50', '#a4b45c', '#6b8a3c'] : ['#78884a', '#8d9854', '#a6a468', '#6b7c46'];
+    const ring = new GrassRing(T, Q, pal, (i, s, h) => { if (T.tunnel[i] || G2.bridge?.[i]) return null; const w = wOf(i, s), inn = th.wall === 'guard' && !F && h(7) < 0.3, d = (inn ? w - 0.05 - h(1) * 0.35 : w + (WALLX[th.wall] ? 0.95 : 0.45) + Math.pow(h(1), 1.4) * 7) * s; if (T.k[i] * s > 0 && Math.abs(d) > 0.85 / Math.abs(T.k[i])) return null; const e = (h(2) - 0.5) * T.ds, x = T.x[i] + T.nx[i] * d + T.tx[i] * e, z = T.z[i] + T.nz[i] * d + T.tz[i] * e; if (!inn && near(x, z, 1).d < w) return null; const k = inn ? 0.45 + h(3) * 0.35 : 0.75 + h(3) * 0.95; return mat4(x, (F ? F.base(x, z, i) - 0.04 : plane(i, d) - 0.09 - Math.max(0, Math.abs(d) - W - 1.6) * 0.16 + wallTop(i, s, Math.abs(d) - w)), z, h(4) * TAU, k, k * (0.75 + h(8) * 0.6), k); }, windT);
     group.add(ring.mesh); upd.push((dt, t, p, i, dir) => { if (i == null) i = near(p.x, p.z).i; if (i >= 0) ring.update(i, dir ?? 1); });
   }
 
@@ -235,7 +247,7 @@ function buildWorld(T, Q) {
   if (glows.length) group.add(new GlowField(glows, glowTex).mesh);
   if (refl.length) group.add(new GlowField(refl, glowTex, { reflect: true }).mesh);
   group.traverse(o => { if (o.isMesh) { o.matrixAutoUpdate = false; o.updateMatrix(); } });
-  return { group, th, update: (dt, t, cam, i, dir) => { for (const f of upd) f(dt, t, cam, i, dir); }, dispose: () => { ctx.keep?.dispose(); for (const f of forests) f.dispose(); disposeTree(group); glowTex.dispose(); } };
+  return { group, th, update: (dt, t, cam, i, dir) => { for (const f of upd) f(dt, t, cam, i, dir); }, jets: ctx.jets, dispose: () => { ctx.keep?.dispose(); for (const t of ctx.junk || []) t.dispose(); for (const f of forests) f.dispose(); disposeTree(group); glowTex.dispose(); } };
 }
 
 // ───────── 看板・標識のテクスチャ ─────────

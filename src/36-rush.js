@@ -1,11 +1,11 @@
 // ───────── どこまでも:車の流れを縫い、関門を通るたびに時間を継ぎ足して走る(描画に依存しない) ─────────
-const RUSH = { T0: 26, L: 520, NEAR: 0.5, HIT: 1.5, MEDAL: [16, 10, 5], ONEWAY: ['sakura', 'oval', 'wangan'] };
-const rushLanes = T => (RUSH.ONEWAY.includes(T.def.id) ? [[-0.56, 1], [0, 1], [0.56, 1]] : [[-0.5, 1], [0.5, -1]]); // [横位置, 向き]。日本の道なので左側通行
+const RUSH = { T0: 26, L: 520, NEAR: 0.5, HIT: 1.5, MEDAL: [16, 10, 5], ONEWAY: ['sakura', 'oval', 'wangan', 'kuko', 'koen', 'tsuki'] };
+const rushLanes = T => (RUSH.ONEWAY.includes(T.def.theme) ? [[-0.56, 1], [0, 1], [0.56, 1]] : [[-0.5, 1], [0.5, -1]]); // [横位置, 向き]。日本の道なので左側通行
 /* 時間の足しは、だんだん渋くなる。後半は、すれすれで稼がないと届かない */
 const rushGain = k => Math.max(0.72, 1.24 - 0.03 * k);
 function makeRush(R, seed) {
   const T = R.T, P = R.player, c = lapCum(T, P.spec), n = Math.max(3, Math.round(T.len / RUSH.L)); R.laps = 1e6;
-  R.rush = { t: RUSH.T0, k: 0, n, L: T.len / n, cum: c, rng: makeRng(seed), dist: 0, p0: null, lanes: rushLanes(T), two: !RUSH.ONEWAY.includes(T.def.id), near: 0, best: 0, over: false, add: 0 };
+  R.rush = { t: RUSH.T0, k: 0, n, L: T.len / n, cum: c, rng: makeRng(seed), dist: 0, p0: null, lanes: rushLanes(T), two: !RUSH.ONEWAY.includes(T.def.theme), near: 0, best: 0, over: false, add: 0 };
   R.cars.forEach(o => { if (o !== P) { o.tr = { tp: -1e9, v: 12, lane: 0, dir: 1, w: 0 }; o.gone = true; } }); R.cars.filter(o => o !== P).forEach((o, i) => rushSpawn(R, o, 150 + i * 55));
 }
 function rushSpawn(R, o, ahead) {

@@ -180,11 +180,11 @@ function stepCar(c, T, ctrl, dt) {
   // 上下動・ジャンプ
   const gy = surfaceY(T, c.idx, c.x, c.z);
   if (c.air) {
-    c.vyUp -= G * 1.35 * dt; c.y += c.vyUp * dt;
+    c.vyUp -= G * 1.35 * (T.gv || 1) * dt; c.y += c.vyUp * dt;
     if (c.y <= gy) { c.land = -c.vyUp; c.y = gy; c.air = false; c.vyUp = 0; }
   } else {
     const vNeed = (gy - c.y) / dt;
-    if (T.crest[c.idx] * V * V < -G * 1.05 && V > 18) { c.air = true; c.vyUp = clamp(V * T.grade[c.idx], -5, 6); c.y += c.vyUp * dt; }
+    if (T.crest[c.idx] * V * V < -G * 1.05 * (T.gv || 1) && V > 18) { c.air = true; c.vyUp = clamp(V * T.grade[c.idx], -5, 6); c.y += c.vyUp * dt; }
     else { c.vyUp = damp(c.vyUp, vNeed, 30, dt); c.y = gy; }
   }
   // 壁

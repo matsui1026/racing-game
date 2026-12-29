@@ -113,6 +113,7 @@ function sceneExtras(w, { free, place, spot, em }) {
     const fw = new Fireworks(); group.add(fw.mesh); const cz = (z0 + z1) / 2, cx = (shore ? shore(cz) : x0) - 190; upd.push((d, t) => fw.update(d, t, cx, cz)); w.fw = fw;
   }
 
+  w.rocks = rocks; sceneExtras2(w, { free, place, spot, em, crowd, solid });
   if (F) freeMarks(w, { place });
 }
 /* 建物の正面(+z)を道へ向ける角度 */
